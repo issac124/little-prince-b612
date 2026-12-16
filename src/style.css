@@ -1,0 +1,443 @@
+:root {
+  --bg-glass: rgba(14, 18, 38, 0.52);
+  --border-glass: rgba(255, 232, 184, 0.22);
+  --gold: #f5d27a;
+  --gold-soft: rgba(245, 210, 122, 0.72);
+  --rose: #ff7b98;
+  --text-main: #f9f3e6;
+  --text-muted: rgba(240, 232, 218, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080c1f;
+  color: var(--text-main);
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Loading Screen */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(circle at 50% 42%, #1a2146 0%, #090d20 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.9s ease, visibility 0.9s ease;
+}
+
+#loading-screen.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-inner {
+  text-align: center;
+  padding: 2rem;
+  max-width: 420px;
+}
+
+.loading-star {
+  font-size: 2.8rem;
+  color: var(--gold);
+  text-shadow: 0 0 28px rgba(245, 210, 122, 0.75);
+  animation: pulseStar 2s ease-in-out infinite;
+  margin-bottom: 0.75rem;
+}
+
+.loading-inner h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.5rem;
+}
+
+.loading-inner p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.loading-bar {
+  width: 240px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+#loading-fill {
+  width: 8%;
+  height: 100%;
+  background: linear-gradient(90deg, #f5d27a, #ff99ac);
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+@keyframes pulseStar {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+  50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
+}
+
+/* Top HUD */
+.hud-top {
+  position: fixed;
+  top: 22px;
+  left: 24px;
+  right: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.brand-card {
+  pointer-events: auto;
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-glass);
+  border-radius: 18px;
+  padding: 14px 20px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+}
+
+.planet-code {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.planet-title {
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-main);
+}
+
+.planet-sub {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.hud-actions {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+
+.pill-btn:hover {
+  border-color: rgba(245, 210, 122, 0.65);
+  background: rgba(34, 40, 78, 0.72);
+  transform: translateY(-1px);
+}
+
+.pill-btn.active {
+  border-color: var(--gold);
+  background: rgba(245, 210, 122, 0.2);
+  color: #fff6df;
+  box-shadow: 0 0 18px rgba(245, 210, 122, 0.28);
+}
+
+.pill-btn .icon {
+  color: var(--gold);
+  font-size: 0.95rem;
+}
+
+/* Quote Card */
+.quote-card {
+  position: fixed;
+  left: 24px;
+  bottom: 112px;
+  z-index: 20;
+  max-width: 360px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-glass);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.34);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.quote-card.collapsed {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.quote-zh {
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: #fff8ea;
+  letter-spacing: 0.03em;
+}
+
+.quote-fr {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--gold-soft);
+  margin-top: 8px;
+}
+
+.quote-divider {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(245, 210, 122, 0.35), transparent);
+  margin: 12px 0;
+}
+
+.story-note {
+  font-size: 0.81rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.controls-hint {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.72rem;
+  color: rgba(245, 210, 122, 0.75);
+}
+
+.controls-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 210, 122, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+}
+
+/* Flight Banner */
+.flight-banner {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: rgba(20, 24, 52, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(245, 210, 122, 0.45);
+  color: #fff4d6;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 28px rgba(245, 210, 122, 0.25);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.flight-banner.hidden {
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  pointer-events: none;
+}
+
+.flight-star {
+  color: var(--gold);
+  animation: pulseStar 1.2s ease-in-out infinite;
+}
+
+/* 3D Hover Tooltip */
+#planet-tooltip {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: rgba(14, 18, 38, 0.85);
+  border: 1px solid rgba(245, 210, 122, 0.5);
+  color: #fff6e0;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  transform: translate(-50%, -140%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.15s ease;
+}
+
+#planet-tooltip.hidden {
+  opacity: 0;
+}
+
+/* Bottom Constellation Dock */
+.constellation-dock {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.42);
+}
+
+.constellation-line {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  top: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 210, 122, 0.38) 12%, rgba(245, 210, 122, 0.38) 88%, transparent);
+  pointer-events: none;
+}
+
+.planet-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.planet-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.planet-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 78px;
+  padding: 4px 6px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.planet-node:hover {
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.node-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  background: radial-gradient(circle at 32% 32%, var(--orb-light, #ffe4a1), var(--orb-color, #9c7c4e));
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
+  transition: all 0.3s ease;
+}
+
+.planet-node.active .node-orb {
+  transform: scale(1.28);
+  border-color: #fff6d6;
+  box-shadow: 0 0 18px var(--orb-glow, rgba(245, 210, 122, 0.85));
+}
+
+.node-code {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  opacity: 0.78;
+}
+
+.node-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.planet-node.active {
+  color: var(--gold);
+}
+
+@media (max-width: 780px) {
+  .hud-top {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+  }
+  .quote-card {
+    left: 12px;
+    right: 12px;
+    bottom: 102px;
+    max-width: none;
+    padding: 13px 15px;
+  }
+  .controls-hint {
+    display: none;
+  }
+  .planet-node {
+    min-width: 64px;
+  }
+}
