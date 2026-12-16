@@ -1,5 +1,7 @@
 # 小王子 · B612 星球微縮世界 (The Little Prince — B612 Miniature World)
 
+✨ **線上互動版 (GitHub Pages)**：https://issac124.github.io/little-prince-b612/
+
 ![B612 Blender Hero Render](renders/b612_blender_hero.png)
 
 一個以 **Blender 5.3** 程式化建模製作、並以 **Three.js + Vite** 驅動嘅唯美繪本風 3D 微縮星球互動世界。你可以喺 B612 星球漫步、睇日落，並跟隨金色候鳥飛躍至《小王子》故事中全部 8 個星球。

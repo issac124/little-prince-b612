@@ -511,7 +511,7 @@ async function loadAllAssets() {
   }
 
   // Load The Little Prince character
-  const lpGltf = await loader.loadAsync('/models/little_prince.glb');
+  const lpGltf = await loader.loadAsync('./models/little_prince.glb');
   littlePrince = new THREE.Group();
   const lpModel = lpGltf.scene;
   lpModel.scale.setScalar(0.88);
