@@ -26,7 +26,7 @@ export const UI_TEXT = {
       '<span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 漫步</span>' +
       '<span><kbd>Space</kbd> 跳躍</span>' +
       '<span><kbd>1–9</kbd> 跳往星球</span>' +
-      '<span>拖曳旋轉 · 滾輪縮放</span>',
+      '<span>點擊物件睇故事 · 拖曳旋轉</span>',
   },
   en: {
     pageTitle: 'The Little Prince · B612 Miniature World',
@@ -52,7 +52,7 @@ export const UI_TEXT = {
       '<span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Walk</span>' +
       '<span><kbd>Space</kbd> Hop</span>' +
       '<span><kbd>1–9</kbd> Jump Planets</span>' +
-      '<span>Drag to Orbit · Scroll to Zoom</span>',
+      '<span>Click Objects for Lore · Drag to Orbit</span>',
   },
 };
 

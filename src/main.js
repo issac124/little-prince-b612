@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PLANETS, UI_TEXT } from './planets.js';
 import { INTRO_CONTENT } from './introData.js';
+import { OBJECT_INFO, resolveObjectInfoKey } from './objectInfo.js';
 import { musicBox } from './audio.js';
 
 // ---------------------------------------------------------------------------
@@ -55,7 +56,16 @@ const flightBanner = document.getElementById('flight-banner');
 const flightText = document.getElementById('flight-text');
 const planetNav = document.getElementById('planet-nav');
 
-let currentLang = localStorage.getItem('lp_lang') === 'en' ? 'en' : 'zh';
+const objectCard = document.getElementById('object-card');
+const objectIcon = document.getElementById('object-icon');
+const objectTag = document.getElementById('object-tag');
+const objectName = document.getElementById('object-name');
+const objectDesc = document.getElementById('object-desc');
+const objectQuote = document.getElementById('object-quote');
+const objectClose = document.getElementById('object-close');
+let activeObjectKey = null;
+
+let currentLang = localStorage.getItem('lp_lang') === 'zh' ? 'zh' : 'en';
 const T = () => UI_TEXT[currentLang];
 const PText = (p) => p[currentLang];
 
@@ -420,8 +430,9 @@ function createAtmosphereMesh(radius, colorHex) {
 // Load All 9 Blender-Generated GLB Models
 // ---------------------------------------------------------------------------
 const loader = new GLTFLoader();
-const planetObjects = []; // { data, group, model, animRefs, clickSphere }
+const planetObjects = []; // { data, group, model, animRefs, hitMesh, interactiveMeshes }
 const clickableMeshes = [];
+const littlePrinceMeshes = [];
 let littlePrince = null;
 let lpScarf = null;
 
@@ -532,6 +543,8 @@ function createFiveThousandRoses(radius) {
 
   const stemsInst = new THREE.InstancedMesh(stemGeo, stemMat, COUNT);
   const bloomsInst = new THREE.InstancedMesh(bloomGeo, bloomMat, COUNT);
+  stemsInst.userData.infoKey = 'roses_sea';
+  bloomsInst.userData.infoKey = 'roses_sea';
 
   const palette = [
     new THREE.Color('#e63256'),
@@ -641,6 +654,14 @@ async function loadAllAssets() {
     const animRefs = enhanceMaterials(model, pData.id);
     group.add(model);
 
+    // Collect clickable 3D prop meshes on this planet
+    const interactiveMeshes = [];
+    model.traverse((c) => {
+      if (c.isMesh && !c.name.endsWith('_Body') && !c.name.includes('_Smoke_')) {
+        interactiveMeshes.push(c);
+      }
+    });
+
     // Fresnel atmospheric halo
     const halo = createAtmosphereMesh(pData.radius, pData.atmosphere);
     group.add(halo);
@@ -654,7 +675,7 @@ async function loadAllAssets() {
     clickableMeshes.push(hitMesh);
 
     scene.add(group);
-    planetObjects.push({ data: pData, group, model, animRefs, hitMesh });
+    planetObjects.push({ data: pData, group, model, animRefs, hitMesh, interactiveMeshes });
     const pt = PText(pData);
     updateProgress(T().loadingItem(pt.shortCode, pt.name, loaded, total));
   }
@@ -668,6 +689,7 @@ async function loadAllAssets() {
     if (c.isMesh) {
       c.castShadow = true;
       c.receiveShadow = true;
+      littlePrinceMeshes.push(c);
     }
     if (c.name === 'LP_ScarfTail') lpScarf = c;
   });
@@ -865,6 +887,39 @@ function renderIntroGuide() {
   });
 }
 
+function showObjectCard(key) {
+  const info = OBJECT_INFO[key];
+  if (!info || !objectCard) return;
+  activeObjectKey = key;
+  const loc = info[currentLang];
+  objectIcon.textContent = info.icon;
+  objectTag.textContent = loc.tag;
+  objectName.textContent = loc.name;
+  objectDesc.textContent = loc.desc;
+  objectQuote.textContent = loc.quote;
+  objectCard.classList.remove('hidden');
+}
+
+function hideObjectCard() {
+  activeObjectKey = null;
+  if (objectCard) objectCard.classList.add('hidden');
+}
+
+function raycastActiveObject() {
+  if (isOverview || flight.active || isIntroOpen()) return null;
+  const pObj = planetObjects[currentPlanetIndex];
+  if (!pObj) return null;
+  const targets = [...pObj.interactiveMeshes, ...littlePrinceMeshes];
+  const hits = raycaster.intersectObjects(targets, false);
+  for (let i = 0; i < hits.length; i++) {
+    const key = resolveObjectInfoKey(hits[i].object, pObj.data.id);
+    if (key && OBJECT_INFO[key]) {
+      return { key, hit: hits[i] };
+    }
+  }
+  return null;
+}
+
 function applyLanguage() {
   const t = T();
   document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
@@ -894,6 +949,7 @@ function applyLanguage() {
 
   renderIntroGuide();
   selectPlanetUI(currentPlanetIndex);
+  if (activeObjectKey) showObjectCard(activeObjectKey);
 }
 
 function toggleLanguage() {
@@ -908,6 +964,7 @@ function toggleLanguage() {
 function jumpToPlanet(targetIdx) {
   if (targetIdx < 0 || targetIdx >= PLANETS.length) return;
   if (flight.active) return;
+  hideObjectCard();
 
   // Exit overview if active
   if (isOverview) {
@@ -963,6 +1020,7 @@ function jumpToPlanet(targetIdx) {
 
 function toggleOverview() {
   if (flight.active) return;
+  hideObjectCard();
   isOverview = !isOverview;
   btnOverview.classList.toggle('active', isOverview);
 
@@ -1033,6 +1091,7 @@ if (btnGuide) btnGuide.addEventListener('click', openIntro);
 if (introLangBtn) introLangBtn.addEventListener('click', toggleLanguage);
 if (introEnterTop) introEnterTop.addEventListener('click', () => closeIntro());
 if (introEnterBottom) introEnterBottom.addEventListener('click', () => closeIntro(0));
+if (objectClose) objectClose.addEventListener('click', hideObjectCard);
 
 // ---------------------------------------------------------------------------
 // Keyboard Controls (WASD / Arrows walk, Space hop, 1-9 jump planet, O overview, L lang, G guide)
@@ -1060,6 +1119,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') btnMusic.click();
   if (e.code === 'KeyE') btnSpecial.click();
   if (e.code === 'KeyG') openIntro();
+  if (e.code === 'Escape') hideObjectCard();
 });
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -1080,8 +1140,21 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(clickableMeshes, false);
 
+  // 1. Check interactive 3D objects on the current planet (or Little Prince)
+  const objHit = raycastActiveObject();
+  if (objHit) {
+    const info = OBJECT_INFO[objHit.key];
+    tooltipEl.textContent = `${info.icon} ${info[currentLang].name}`;
+    tooltipEl.style.left = `${e.clientX}px`;
+    tooltipEl.style.top = `${e.clientY}px`;
+    tooltipEl.classList.remove('hidden');
+    renderer.domElement.style.cursor = 'pointer';
+    return;
+  }
+
+  // 2. Otherwise check distant planets in the starry sky
+  const hits = raycaster.intersectObjects(clickableMeshes, false);
   if (hits.length > 0 && !flight.active) {
     const idx = hits[0].object.userData.planetIndex;
     if (idx !== currentPlanetIndex || isOverview) {
@@ -1106,6 +1179,28 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+
+  // 1. Click an interactive 3D object on the current planet to read its story!
+  const objHit = raycastActiveObject();
+  if (objHit) {
+    showObjectCard(objHit.key);
+    musicBox.playHopSparkle();
+    if (objHit.key === 'lamp_post') {
+      lampLit = !lampLit;
+      btnSpecial.classList.toggle('active', lampLit);
+    } else if (
+      objHit.key === 'roses_sea' ||
+      objHit.key === 'vain_hat' ||
+      objHit.key === 'geo_armillary' ||
+      objHit.key === 'earth_wheat' ||
+      objHit.key === 'biz_starjar'
+    ) {
+      specialBoost = 2.6;
+    }
+    return;
+  }
+
+  // 2. Otherwise click a distant planet to jump there!
   const hits = raycaster.intersectObjects(clickableMeshes, false);
   if (hits.length > 0) {
     const idx = hits[0].object.userData.planetIndex;
