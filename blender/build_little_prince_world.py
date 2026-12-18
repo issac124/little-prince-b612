@@ -1172,7 +1172,111 @@ def build_planet_earth():
 
 
 # ===========================================================================
-# 9. THE LITTLE PRINCE CHARACTER (STYLIZED FIGURINE, ORIGIN AT FEET)
+# 9. PLANET OF 5,000 ROSES (ROSE GARDEN ARCHWAY, FOUNTAIN, BENCH & BUSHES)
+# ===========================================================================
+def build_planet_roses5000():
+    col = new_collection("Planet_5000_Roses")
+    root = make_group_empty("Roses5000_Root", col)
+    R = 2.8
+
+    m_meadow = make_mat("RoseGarden_Meadow", "#3E6B48", roughness=0.86)
+    m_marble = make_mat("RoseGarden_Marble", "#F2ECE1", roughness=0.52)
+    m_iron = make_mat("RoseGarden_WhiteIron", "#F5F2EB", roughness=0.35, metallic=0.25)
+    m_gold = make_mat("RoseGarden_Gold", "#F0C869", roughness=0.25, metallic=0.85, emission_hex="#E5B24C", emission_strength=0.4)
+    m_water = make_mat("RoseGarden_Water", "#63C5DA", roughness=0.14, emission_hex="#4BB2C9", emission_strength=0.5)
+    m_bush = make_mat("RoseGarden_Bush", "#2E5E3A", roughness=0.84)
+    m_rose_red = make_mat("RoseGarden_Red", "#E8385C", roughness=0.40, emission_hex="#D9254A", emission_strength=0.65)
+    m_rose_pink = make_mat("RoseGarden_Pink", "#FF7CA0", roughness=0.40, emission_hex="#FF5C8A", emission_strength=0.75)
+    m_lantern = make_mat("RoseGarden_Lantern", "#FFF0B3", roughness=0.2, emission_hex="#FFD970", emission_strength=3.2)
+
+    body = make_organic_planet("Roses5000_Body", R, col, m_meadow, subdivisions=4, bump_amp=0.055, seed=5000)
+    body.parent = root
+
+    # Romantic Wrought-Iron Rose Archway at North Pole
+    arch_group = make_group_empty("Rose_Archway", col, parent=root)
+    for side in (-1, 1):
+        pillar = make_cylinder(f"Arch_Pillar_{side}", 0.055, 0.045, 0.92, col, m_iron, segs=12)
+        pillar.location = (side * 0.56, 0, 0)
+        pillar.parent = arch_group
+        plinth = make_box(f"Arch_Plinth_{side}", (0.18, 0.18, 0.14), col, m_marble, offset_z=0.07, bevel=0.015)
+        plinth.location = (side * 0.56, 0, 0)
+        plinth.parent = arch_group
+
+    # Curved top arch built from smooth arc segments + climbing roses
+    arch_segs = 14
+    for i in range(arch_segs + 1):
+        a = (i / arch_segs) * math.pi
+        ax = 0.56 * math.cos(a)
+        az = 0.92 + 0.54 * math.sin(a)
+        seg = make_sphere(f"Arch_Seg_{i}", 0.048, col, m_iron, segs=10, rings=8, offset=(ax, 0, az))
+        seg.parent = arch_group
+        if i % 2 == 0:
+            r_mat = m_rose_red if i % 4 == 0 else m_rose_pink
+            blossom = make_sphere(f"Arch_Rose_{i}", 0.082, col, r_mat, segs=10, rings=8, offset=(ax, 0.06, az + 0.04))
+            blossom.parent = arch_group
+            blossom2 = make_sphere(f"Arch_RoseB_{i}", 0.075, col, m_rose_pink if r_mat == m_rose_red else m_rose_red, segs=10, rings=8, offset=(ax, -0.06, az + 0.02))
+            blossom2.parent = arch_group
+
+    # Hanging golden fairy lantern at arch apex
+    lantern = make_sphere("Arch_Lantern", 0.075, col, m_lantern, segs=12, rings=8, offset=(0, 0, 1.32))
+    lantern.parent = arch_group
+    place_on_planet(arch_group, 0.0, 0.04, R, sink=0.05, parent=root)
+
+    # Marble Garden Fountain nearby
+    fountain = make_group_empty("Rose_Fountain", col, parent=root)
+    basin = make_cylinder("Fountain_Basin", 0.44, 0.48, 0.18, col, m_marble, segs=24)
+    basin.parent = fountain
+    water = make_cylinder("Fountain_Water", 0.40, 0.40, 0.04, col, m_water, segs=22, offset_z=0.15)
+    water.parent = fountain
+    pedestal = make_cylinder("Fountain_Pedestal", 0.12, 0.09, 0.42, col, m_marble, segs=16, offset_z=0.32)
+    pedestal.parent = fountain
+    top_bowl = make_cylinder("Fountain_TopBowl", 0.10, 0.24, 0.12, col, m_marble, segs=20, offset_z=0.54)
+    top_bowl.parent = fountain
+    finial = make_sphere("Fountain_Finial", 0.065, col, m_gold, segs=12, rings=8, offset=(0, 0, 0.66))
+    finial.parent = fountain
+    place_on_planet(fountain, 2.8, 0.56, R, sink=0.05, parent=root)
+
+    # Garden Bench
+    bench = make_group_empty("Rose_Bench", col, parent=root)
+    b_seat = make_box("Bench_Seat", (0.58, 0.22, 0.045), col, m_marble, offset_z=0.22, bevel=0.01)
+    b_seat.parent = bench
+    b_back = make_box("Bench_Back", (0.58, 0.04, 0.24), col, m_iron, offset_z=0.36, bevel=0.008)
+    b_back.location = (0, -0.09, 0)
+    b_back.parent = bench
+    for sx in (-0.24, 0.24):
+        leg = make_box(f"Bench_Leg_{sx}", (0.05, 0.20, 0.22), col, m_iron, offset_z=0.11, bevel=0.008)
+        leg.location = (sx, 0, 0)
+        leg.parent = bench
+    place_on_planet(bench, 4.9, 0.54, R, sink=0.04, spin=0.4, parent=root)
+
+    # Stepping Stone Garden Path
+    for idx in range(10):
+        th = 0.6 + idx * 0.22
+        ph = 0.25 + idx * 0.04
+        stone = make_cylinder(f"Garden_Stone_{idx}", 0.13, 0.12, 0.04, col, m_marble, segs=10)
+        place_on_planet(stone, th, ph, R, sink=0.01, parent=root)
+
+    # Hero Rose Bushes around the garden (complemented by 5,000 GPU-instanced roses in Three.js!)
+    rng_r = random.Random(5000)
+    for i in range(26):
+        th = rng_r.uniform(0, math.tau)
+        ph = rng_r.uniform(0.45, 2.55)
+        bush = make_group_empty(f"Hero_RoseBush_{i}", col, parent=root)
+        foliage = make_sphere(f"Bush_Leaf_{i}", rng_r.uniform(0.14, 0.22), col, m_bush, segs=10, rings=8, scale=(1.2, 1.1, 0.72), offset=(0, 0, 0.08))
+        foliage.parent = bush
+        for k in range(3):
+            a = k * 2.1 + i
+            rmat = m_rose_red if (i + k) % 2 == 0 else m_rose_pink
+            blm = make_sphere(f"Bush_Rose_{i}_{k}", 0.068, col, rmat, segs=8, rings=6,
+                              offset=(math.cos(a) * 0.10, math.sin(a) * 0.10, 0.17))
+            blm.parent = bush
+        place_on_planet(bush, th, ph, R, sink=0.04, parent=root)
+
+    return col, root, R
+
+
+# ===========================================================================
+# 10. THE LITTLE PRINCE CHARACTER (STYLIZED FIGURINE, ORIGIN AT FEET)
 # ===========================================================================
 def build_little_prince():
     col = new_collection("Char_LittlePrince")
@@ -1293,6 +1397,7 @@ def arrange_constellation_for_blend(planet_roots, lp_root):
         "lamplighter": (-11.0, -2.5, -1.5),
         "geographer":  (-8.5, 8.5, 2.8),
         "earth":       (0.0, 14.5, -1.0),
+        "roses5000":   (10.5, 13.0, 2.2),
     }
     for key, root in planet_roots.items():
         root.location = positions[key]
@@ -1350,6 +1455,7 @@ def main():
         ("lamplighter", build_planet_lamplighter),
         ("geographer", build_planet_geographer),
         ("earth", build_planet_earth),
+        ("roses5000", build_planet_roses5000),
     ]
 
     planet_roots = {}

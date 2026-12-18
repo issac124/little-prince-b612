@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { PLANETS } from './planets.js';
+import { PLANETS, UI_TEXT } from './planets.js';
 import { musicBox } from './audio.js';
 
 // ---------------------------------------------------------------------------
@@ -13,6 +13,7 @@ import { musicBox } from './audio.js';
 // ---------------------------------------------------------------------------
 const container = document.getElementById('canvas-container');
 const loadingScreen = document.getElementById('loading-screen');
+const loadingTitle = document.getElementById('loading-title');
 const loadingStatus = document.getElementById('loading-status');
 const loadingFill = document.getElementById('loading-fill');
 const tooltipEl = document.getElementById('planet-tooltip');
@@ -24,15 +25,25 @@ const quoteCard = document.getElementById('quote-card');
 const quoteZh = document.getElementById('quote-zh');
 const quoteFr = document.getElementById('quote-fr');
 const storyNote = document.getElementById('story-note');
+const controlsHint = document.getElementById('controls-hint');
 
 const btnOverview = document.getElementById('btn-overview');
+const btnOverviewLabel = document.getElementById('btn-overview-label');
 const btnSpecial = document.getElementById('btn-special');
 const btnSpecialLabel = document.getElementById('btn-special-label');
 const btnMusic = document.getElementById('btn-music');
+const btnMusicLabel = document.getElementById('btn-music-label');
 const btnQuote = document.getElementById('btn-quote');
+const btnQuoteLabel = document.getElementById('btn-quote-label');
+const btnLang = document.getElementById('btn-lang');
+const btnLangLabel = document.getElementById('btn-lang-label');
 const flightBanner = document.getElementById('flight-banner');
 const flightText = document.getElementById('flight-text');
 const planetNav = document.getElementById('planet-nav');
+
+let currentLang = localStorage.getItem('lp_lang') === 'en' ? 'en' : 'zh';
+const T = () => UI_TEXT[currentLang];
+const PText = (p) => p[currentLang];
 
 // ---------------------------------------------------------------------------
 // Renderer, Scene, Camera, Post-Processing
@@ -469,7 +480,130 @@ function enhanceMaterials(root, planetId) {
     refs.lampLight = lampLight;
   }
 
+  // Populate 5,000 GPU-instanced roses + drifting rose petals on the 5,000 Roses planet!
+  if (planetId === 'roses5000') {
+    const roseSea = createFiveThousandRoses(2.8);
+    root.add(roseSea.group);
+    refs.roseSea = roseSea;
+  }
+
   return refs;
+}
+
+/**
+ * Creates 5,000 GPU-instanced stylized roses evenly distributed around the
+ * spherical garden planet (Fibonacci sphere) + drifting glowing rose petals.
+ * Only 2 draw calls for all 5,000 roses — silky 60 FPS!
+ */
+function createFiveThousandRoses(radius) {
+  const COUNT = 5000;
+  const group = new THREE.Group();
+
+  const stemGeo = new THREE.CylinderGeometry(0.008, 0.012, 0.14, 5);
+  stemGeo.translate(0, 0.07, 0);
+  const stemMat = new THREE.MeshStandardMaterial({
+    color: 0x356e41,
+    roughness: 0.8,
+  });
+
+  const bloomGeo = new THREE.DodecahedronGeometry(0.044, 0);
+  bloomGeo.scale(1.0, 0.82, 1.0);
+  bloomGeo.translate(0, 0.155, 0);
+  const bloomMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xd92652,
+    emissiveIntensity: 0.38,
+    roughness: 0.42,
+  });
+
+  const stemsInst = new THREE.InstancedMesh(stemGeo, stemMat, COUNT);
+  const bloomsInst = new THREE.InstancedMesh(bloomGeo, bloomMat, COUNT);
+
+  const palette = [
+    new THREE.Color('#e63256'),
+    new THREE.Color('#c91c42'),
+    new THREE.Color('#ff668c'),
+    new THREE.Color('#ff4778'),
+    new THREE.Color('#ff8aa8'),
+    new THREE.Color('#d9294f'),
+  ];
+
+  const dummy = new THREE.Object3D();
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const normal = new THREE.Vector3();
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  // Deterministic pseudo-random helper
+  const hash = (n) => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  let placed = 0;
+  for (let i = 0; i < COUNT; i++) {
+    // Fibonacci sphere distribution with subtle organic jitter
+    const y = 1 - ((i + 0.5) / COUNT) * 2;
+    const rRing = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i + (hash(i) - 0.5) * 0.08;
+    const phi = Math.acos(Math.max(-1, Math.min(1, y)));
+
+    normal.set(rRing * Math.cos(theta), y, rRing * Math.sin(theta)).normalize();
+
+    // Leave graceful clearing right under North Pole archway so archway & path stay crisp
+    let scale = 0.72 + hash(i + 999) * 0.62;
+    if (phi < 0.25) {
+      // Cluster slightly outside the archway opening
+      normal.set(
+        Math.sin(0.28 + hash(i + 7) * 0.25) * Math.cos(theta),
+        Math.cos(0.28 + hash(i + 7) * 0.25),
+        Math.sin(0.28 + hash(i + 7) * 0.25) * Math.sin(theta)
+      ).normalize();
+    }
+
+    const surfaceR = radius - 0.015;
+    dummy.position.copy(normal).multiplyScalar(surfaceR);
+    dummy.quaternion.setFromUnitVectors(upVec, normal);
+    dummy.rotateY(hash(i + 42) * Math.PI * 2);
+    dummy.rotateX((hash(i + 13) - 0.5) * 0.26);
+    dummy.scale.setScalar(scale);
+    dummy.updateMatrix();
+
+    stemsInst.setMatrixAt(placed, dummy.matrix);
+    bloomsInst.setMatrixAt(placed, dummy.matrix);
+    bloomsInst.setColorAt(placed, palette[i % palette.length]);
+    placed++;
+  }
+
+  stemsInst.instanceMatrix.needsUpdate = true;
+  bloomsInst.instanceMatrix.needsUpdate = true;
+  if (bloomsInst.instanceColor) bloomsInst.instanceColor.needsUpdate = true;
+  group.add(stemsInst, bloomsInst);
+
+  // Drifting glowing rose petals orbiting the garden planet
+  const petalCount = 160;
+  const petalPos = new Float32Array(petalCount * 3);
+  for (let i = 0; i < petalCount; i++) {
+    const r = radius + 0.35 + Math.random() * 1.45;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    petalPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    petalPos[i * 3 + 1] = r * Math.cos(ph);
+    petalPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const petalGeo = new THREE.BufferGeometry();
+  petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+  const petalMat = new THREE.PointsMaterial({
+    color: 0xff8fb1,
+    size: 0.13,
+    transparent: true,
+    opacity: 0.82,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const petals = new THREE.Points(petalGeo, petalMat);
+  group.add(petals);
+
+  return { group, bloomMat, petals };
 }
 
 async function loadAllAssets() {
@@ -507,7 +641,8 @@ async function loadAllAssets() {
 
     scene.add(group);
     planetObjects.push({ data: pData, group, model, animRefs, hitMesh });
-    updateProgress(`已載入 ${pData.shortCode} · ${pData.name} (${loaded}/${total})`);
+    const pt = PText(pData);
+    updateProgress(T().loadingItem(pt.shortCode, pt.name, loaded, total));
   }
 
   // Load The Little Prince character
@@ -524,7 +659,7 @@ async function loadAllAssets() {
   });
   littlePrince.add(lpModel);
   scene.add(littlePrince);
-  updateProgress('小王子已就位，準備啟程！');
+  updateProgress(T().loadingReady);
 
   // Place Little Prince on B612
   placePrinceOnPlanet(0, PLANETS[0].spawnTheta, PLANETS[0].spawnPhi);
@@ -634,13 +769,14 @@ function snapCameraToPlanet(idx) {
 
 function selectPlanetUI(idx) {
   const p = PLANETS[idx];
+  const pt = PText(p);
   hudCode.textContent = p.code;
-  hudTitle.textContent = p.title;
-  hudSubtitle.textContent = p.subtitle;
-  quoteZh.textContent = p.quoteZh;
+  hudTitle.textContent = pt.title;
+  hudSubtitle.textContent = pt.subtitle;
+  quoteZh.textContent = pt.quote;
   quoteFr.textContent = p.quoteFr;
-  storyNote.textContent = p.storyNote;
-  btnSpecialLabel.textContent = p.specialLabel;
+  storyNote.textContent = pt.storyNote;
+  btnSpecialLabel.textContent = pt.specialLabel;
 
   targetSky.top.set(p.skyTop);
   targetSky.mid.set(p.skyMid);
@@ -651,6 +787,40 @@ function selectPlanetUI(idx) {
   document.querySelectorAll('.planet-node').forEach((el, i) => {
     el.classList.toggle('active', i === idx);
   });
+}
+
+function applyLanguage() {
+  const t = T();
+  document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+  document.title = t.pageTitle;
+  if (loadingTitle) loadingTitle.textContent = t.loadingTitle;
+  btnOverviewLabel.textContent = t.overviewBtn;
+  btnOverview.title = t.overviewTitle;
+  btnSpecial.title = t.specialTitle;
+  btnMusicLabel.textContent = t.musicBtn;
+  btnMusic.title = t.musicTitle;
+  btnQuoteLabel.textContent = t.quoteBtn;
+  btnQuote.title = t.quoteTitle;
+  btnLangLabel.textContent = t.langBtn;
+  btnLang.title = t.langTitle;
+  if (controlsHint) controlsHint.innerHTML = t.controlsHtml;
+
+  // Update bottom constellation dock labels
+  document.querySelectorAll('.planet-node').forEach((btn, idx) => {
+    const pt = PText(PLANETS[idx]);
+    const codeEl = btn.querySelector('.node-code');
+    const nameEl = btn.querySelector('.node-name');
+    if (codeEl) codeEl.textContent = pt.shortCode;
+    if (nameEl) nameEl.textContent = pt.name;
+  });
+
+  selectPlanetUI(currentPlanetIndex);
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('lp_lang', currentLang);
+  applyLanguage();
 }
 
 // ---------------------------------------------------------------------------
@@ -704,7 +874,8 @@ function jumpToPlanet(targetIdx) {
   trailMat.opacity = 0.92;
   birdFlock.visible = true;
 
-  flightText.textContent = `跟隨候鳥飛往 ${dest.shortCode} · ${dest.name}…`;
+  const destText = PText(dest);
+  flightText.textContent = T().flightText(destText.shortCode, destText.name);
   flightBanner.classList.remove('hidden');
 
   selectPlanetUI(targetIdx);
@@ -735,6 +906,7 @@ function toggleOverview() {
 // Build Bottom Constellation Navigation Bar
 // ---------------------------------------------------------------------------
 PLANETS.forEach((p, idx) => {
+  const pt = PText(p);
   const btn = document.createElement('button');
   btn.className = 'planet-node' + (idx === 0 ? ' active' : '');
   btn.style.setProperty('--orb-color', p.orbColor);
@@ -742,12 +914,13 @@ PLANETS.forEach((p, idx) => {
   btn.style.setProperty('--orb-glow', p.orbGlow);
   btn.innerHTML = `
     <span class="node-orb">✦</span>
-    <span class="node-code">${p.shortCode}</span>
-    <span class="node-name">${p.name}</span>
+    <span class="node-code">${pt.shortCode}</span>
+    <span class="node-name">${pt.name}</span>
   `;
   btn.addEventListener('click', () => jumpToPlanet(idx));
   planetNav.appendChild(btn);
 });
+applyLanguage();
 
 // HUD Button Listeners
 btnOverview.addEventListener('click', toggleOverview);
@@ -776,8 +949,10 @@ btnQuote.addEventListener('click', () => {
   btnQuote.classList.toggle('active', !collapsed);
 });
 
+btnLang.addEventListener('click', toggleLanguage);
+
 // ---------------------------------------------------------------------------
-// Keyboard Controls (WASD / Arrows walk, Space hop, 1-8 jump planet, O overview)
+// Keyboard Controls (WASD / Arrows walk, Space hop, 1-9 jump planet, O overview, L lang)
 // ---------------------------------------------------------------------------
 const keys = {};
 window.addEventListener('keydown', (e) => {
@@ -787,12 +962,13 @@ window.addEventListener('keydown', (e) => {
     princeState.hopVel = 3.2;
     musicBox.playHopSparkle();
   }
-  if (e.key >= '1' && e.key <= '8') {
+  if (e.key >= '1' && e.key <= '9') {
     jumpToPlanet(parseInt(e.key, 10) - 1);
   }
   if (e.code === 'KeyO') toggleOverview();
   if (e.code === 'KeyM') btnMusic.click();
   if (e.code === 'KeyE') btnSpecial.click();
+  if (e.code === 'KeyL') toggleLanguage();
 });
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -818,8 +994,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (hits.length > 0 && !flight.active) {
     const idx = hits[0].object.userData.planetIndex;
     if (idx !== currentPlanetIndex || isOverview) {
-      const p = PLANETS[idx];
-      tooltipEl.textContent = `✦ 點擊跳往 ${p.shortCode} · ${p.name}`;
+      const pt = PText(PLANETS[idx]);
+      tooltipEl.textContent = T().tooltipText(pt.shortCode, pt.name);
       tooltipEl.style.left = `${e.clientX}px`;
       tooltipEl.style.top = `${e.clientY}px`;
       tooltipEl.classList.remove('hidden');
@@ -974,6 +1150,15 @@ function animate() {
     if (animRefs.wheatGroup) {
       const sway = specialBoost > 0 ? 0.16 : 0.045;
       animRefs.wheatGroup.rotation.z = Math.sin(elapsed * 2.2) * sway;
+    }
+
+    // 5,000 Roses Planet: shimmering rose sea & drifting petals
+    if (animRefs.roseSea) {
+      const boost = specialBoost > 0 && idx === currentPlanetIndex ? 1.0 : 0.0;
+      animRefs.roseSea.petals.rotation.y += dt * (0.14 + boost * 0.65);
+      animRefs.roseSea.petals.rotation.x = Math.sin(elapsed * 0.45) * 0.12;
+      animRefs.roseSea.bloomMat.emissiveIntensity =
+        0.38 + Math.sin(elapsed * (1.8 + boost * 5.0)) * (0.10 + boost * 0.55) + boost * 0.35;
     }
   });
 
@@ -1135,9 +1320,11 @@ window.addEventListener('resize', () => {
 window.__LP_WORLD__ = {
   jumpToPlanet,
   toggleOverview,
+  toggleLanguage,
   getState: () => ({
     currentPlanetIndex,
     planetId: PLANETS[currentPlanetIndex].id,
+    lang: currentLang,
     isOverview,
     loadedPlanets: planetObjects.length,
     hasLittlePrince: Boolean(littlePrince),
@@ -1148,5 +1335,5 @@ loadAllAssets().then(() => {
   animate();
 }).catch((err) => {
   console.error('Failed to load Little Prince world:', err);
-  loadingStatus.textContent = '載入模型時發生錯誤，請檢查 console。';
+  loadingStatus.textContent = T().loadingError;
 });

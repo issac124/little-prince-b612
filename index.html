@@ -16,7 +16,7 @@
   <div id="loading-screen">
     <div class="loading-inner">
       <div class="loading-star">✦</div>
-      <h1>小王子 · 星球微縮世界</h1>
+      <h1 id="loading-title">小王子 · 星球微縮世界</h1>
       <p id="loading-status">正在從星海載入 B612 與所有星球模型…</p>
       <div class="loading-bar"><div id="loading-fill"></div></div>
     </div>
@@ -36,7 +36,7 @@
     <div class="hud-actions">
       <button id="btn-overview" class="pill-btn" title="切換星海全景視角 (O)">
         <span class="icon">✦</span>
-        <span class="label">星海全景</span>
+        <span class="label" id="btn-overview-label">星海全景</span>
       </button>
       <button id="btn-special" class="pill-btn" title="星球互動 (E)">
         <span class="icon">🌅</span>
@@ -44,11 +44,15 @@
       </button>
       <button id="btn-music" class="pill-btn" title="開關星空音樂盒 (M)">
         <span class="icon">♪</span>
-        <span class="label">星空音樂</span>
+        <span class="label" id="btn-music-label">星空音樂</span>
       </button>
       <button id="btn-quote" class="pill-btn active" title="顯示或隱藏故事語錄">
         <span class="icon">❝</span>
-        <span class="label">語錄</span>
+        <span class="label" id="btn-quote-label">語錄</span>
+      </button>
+      <button id="btn-lang" class="pill-btn" title="Switch to English (L)">
+        <span class="icon">🌐</span>
+        <span class="label" id="btn-lang-label">EN</span>
       </button>
     </div>
   </header>
@@ -59,10 +63,10 @@
     <p class="quote-fr" id="quote-fr"></p>
     <div class="quote-divider"></div>
     <p class="story-note" id="story-note"></p>
-    <div class="controls-hint">
+    <div class="controls-hint" id="controls-hint">
       <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 漫步</span>
       <span><kbd>Space</kbd> 跳躍</span>
-      <span><kbd>1–8</kbd> 跳往星球</span>
+      <span><kbd>1–9</kbd> 跳往星球</span>
       <span>拖曳旋轉 · 滾輪縮放</span>
     </div>
   </aside>
