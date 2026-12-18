@@ -65,7 +65,9 @@ const objectQuote = document.getElementById('object-quote');
 const objectClose = document.getElementById('object-close');
 let activeObjectKey = null;
 
-let currentLang = localStorage.getItem('lp_lang') === 'zh' ? 'zh' : 'en';
+const LANGS = ['zh', 'en', 'fr'];
+const savedLang = localStorage.getItem('lp_lang');
+let currentLang = LANGS.includes(savedLang) ? savedLang : 'zh';
 const T = () => UI_TEXT[currentLang];
 const PText = (p) => p[currentLang];
 
@@ -811,6 +813,7 @@ function selectPlanetUI(idx) {
   hudSubtitle.textContent = pt.subtitle;
   quoteZh.textContent = pt.quote;
   quoteFr.textContent = p.quoteFr;
+  quoteFr.style.display = currentLang === 'fr' ? 'none' : '';
   storyNote.textContent = pt.storyNote;
   btnSpecialLabel.textContent = pt.specialLabel;
 
@@ -852,7 +855,7 @@ function renderIntroGuide() {
   introEpilogue.textContent = content.epilogue;
   introEnterTop.textContent = content.enterBtn;
   introEnterBottom.textContent = content.enterBottomBtn;
-  introLangLabel.textContent = T().langBtn;
+  introLangLabel.textContent = T().langShort;
 
   introCards.innerHTML = '';
   content.planets.forEach((item) => {
@@ -922,7 +925,7 @@ function raycastActiveObject() {
 
 function applyLanguage() {
   const t = T();
-  document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : currentLang;
   document.title = t.pageTitle;
   if (loadingTitle) loadingTitle.textContent = t.loadingTitle;
   if (btnGuideLabel) btnGuideLabel.textContent = t.guideBtn;
@@ -934,8 +937,9 @@ function applyLanguage() {
   btnMusic.title = t.musicTitle;
   btnQuoteLabel.textContent = t.quoteBtn;
   btnQuote.title = t.quoteTitle;
-  btnLangLabel.textContent = t.langBtn;
+  btnLangLabel.textContent = t.langShort;
   btnLang.title = t.langTitle;
+  if (introLangBtn) introLangBtn.title = t.langTitle;
   if (controlsHint) controlsHint.innerHTML = t.controlsHtml;
 
   // Update bottom constellation dock labels
@@ -953,7 +957,8 @@ function applyLanguage() {
 }
 
 function toggleLanguage() {
-  currentLang = currentLang === 'zh' ? 'en' : 'zh';
+  const nextIdx = (LANGS.indexOf(currentLang) + 1) % LANGS.length;
+  currentLang = LANGS[nextIdx];
   localStorage.setItem('lp_lang', currentLang);
   applyLanguage();
 }

@@ -18,8 +18,9 @@ export const UI_TEXT = {
     musicTitle: '開關星空音樂盒 (M)',
     quoteBtn: '語錄',
     quoteTitle: '顯示或隱藏故事語錄',
-    langBtn: 'EN',
-    langTitle: 'Switch to English (L)',
+    langBtn: '中文 / EN / FR',
+    langShort: '中文',
+    langTitle: '切換語言：中文 → English → Français (L)',
     flightText: (code, name) => `跟隨候鳥飛往 ${code} · ${name}…`,
     tooltipText: (code, name) => `✦ 點擊跳往 ${code} · ${name}`,
     controlsHtml:
@@ -44,8 +45,9 @@ export const UI_TEXT = {
     musicTitle: 'Toggle Starry Music Box (M)',
     quoteBtn: 'Quotes',
     quoteTitle: 'Show or Hide Story Quotes',
-    langBtn: '中文',
-    langTitle: '切換至繁體中文 (L)',
+    langBtn: '中文 / EN / FR',
+    langShort: 'EN',
+    langTitle: 'Switch Language: 中文 → English → Français (L)',
     flightText: (code, name) => `Flying with migrating birds to ${code} · ${name}…`,
     tooltipText: (code, name) => `✦ Click to jump to ${code} · ${name}`,
     controlsHtml:
@@ -53,6 +55,33 @@ export const UI_TEXT = {
       '<span><kbd>Space</kbd> Hop</span>' +
       '<span><kbd>1–9</kbd> Jump Planets</span>' +
       '<span>Click Objects for Lore · Drag to Orbit</span>',
+  },
+  fr: {
+    pageTitle: 'Le Petit Prince · Univers Miniature B-612',
+    loadingTitle: 'Le Petit Prince · Univers B-612',
+    loadingInit: 'Chargement de l’astéroïde B-612 et des 9 planètes…',
+    loadingItem: (code, name, loaded, total) => `Chargé : ${code} · ${name} (${loaded}/${total})`,
+    loadingReady: 'Le Petit Prince est prêt à s’envoler !',
+    loadingError: 'Erreur lors du chargement des modèles 3D.',
+    overviewBtn: 'Vue Galaxie',
+    overviewTitle: 'Basculer vers la vue galaxie (O)',
+    guideBtn: 'Guide',
+    guideTitle: 'Ouvrir le guide des planètes (G)',
+    specialTitle: 'Interaction de la planète (E)',
+    musicBtn: 'Boîte à musique',
+    musicTitle: 'Activer / couper la boîte à musique (M)',
+    quoteBtn: 'Citations',
+    quoteTitle: 'Afficher ou masquer les citations',
+    langBtn: '中文 / EN / FR',
+    langShort: 'FR',
+    langTitle: 'Changer de langue : 中文 → English → Français (L)',
+    flightText: (code, name) => `En vol avec les oiseaux migrateurs vers ${code} · ${name}…`,
+    tooltipText: (code, name) => `✦ Cliquer pour rejoindre ${code} · ${name}`,
+    controlsHtml:
+      '<span><kbd>WASD</kbd> / <kbd>Flèches</kbd> Marcher</span>' +
+      '<span><kbd>Espace</kbd> Sauter</span>' +
+      '<span><kbd>1–9</kbd> Planètes</span>' +
+      '<span>Cliquer sur les objets · Glisser pour tourner</span>',
   },
 };
 
@@ -98,6 +127,15 @@ export const PLANETS = [
       quote: '“It is the time you have wasted for your rose that makes your rose so important.”',
       storyNote: 'On his tiny home asteroid, the Little Prince sweeps out two active volcanoes, weeds baobab shoots, and shelters his beloved rose beneath a glass dome.',
     },
+    fr: {
+      shortCode: 'B-612',
+      name: 'B-612 · Maison',
+      title: 'Astéroïde B-612 · La Rose et les Volcans',
+      subtitle: 'Trois petits volcans, une rose orgueilleuse et 44 couchers de soleil',
+      specialLabel: 'Coucher de soleil',
+      quote: '« C’est le temps que tu as perdu pour ta rose qui fait ta rose si importante. »',
+      storyNote: 'Sur sa minuscule planète, le Petit Prince ramone chaque jour deux volcans en activité, arrache les pousses de baobabs et protège son unique rose sous un globe de verre.',
+    },
   },
   {
     id: 'king',
@@ -135,6 +173,15 @@ export const PLANETS = [
       specialLabel: 'Command Sunset',
       quote: '“It is much more difficult to judge oneself than to judge others. If you succeed in judging yourself rightly, then you are indeed a man of true wisdom.”',
       storyNote: 'Claiming absolute authority over all the stars, the King wisely issues only reasonable commands—like ordering the sun to set at the exact minute of twilight.',
+    },
+    fr: {
+      shortCode: '325',
+      name: 'Le Roi',
+      title: 'Astéroïde 325 · Le Roi',
+      subtitle: 'Un trône solitaire drapé d’un manteau de pourpre et d’hermine',
+      specialLabel: 'Ordonner le coucher',
+      quote: '« Il est bien plus difficile de se juger soi-même que de juger autrui. Si tu réussis à bien te juger, c’est que tu es un véritable sage. »',
+      storyNote: 'Prétendant régner sur tout l’univers, le Roi veille à ne donner que des ordres raisonnables — comme commander au soleil de se coucher à l’heure exacte du crépuscule.',
     },
   },
   {
@@ -174,6 +221,15 @@ export const PLANETS = [
       quote: '“Conceited people never hear anything but praise.”',
       storyNote: 'Wearing a dapper hat purely for saluting admirers, he bows at every clap and longs to be acclaimed the most handsome and richest person on his empty planet.',
     },
+    fr: {
+      shortCode: '326',
+      name: 'Le Vaniteux',
+      title: 'Astéroïde 326 · Le Vaniteux',
+      subtitle: 'Scène illuminée, grand miroir et chapeau pour saluer',
+      specialLabel: 'Applaudir',
+      quote: '« Les vaniteux n’entendent jamais que les louanges. »',
+      storyNote: 'Coiffé d’un chapeau uniquement destiné à saluer lorsqu’on l’acclame, il salue à chaque applaudissement et rêve d’être admiré sur sa planète déserte.',
+    },
   },
   {
     id: 'tippler',
@@ -211,6 +267,15 @@ export const PLANETS = [
       specialLabel: 'Flicker Candle',
       quote: '“I drink so that I may forget… forget that I am ashamed of drinking.”',
       storyNote: 'A brief visit that plunged the Little Prince into deep dejection—rows of emerald and amber bottles shimmering silently beside a dim tavern candle.',
+    },
+    fr: {
+      shortCode: '327',
+      name: 'Le Buveur',
+      title: 'Astéroïde 327 · Le Buveur',
+      subtitle: 'Une nuit bleu profond entourée de bouteilles vides et pleines',
+      specialLabel: 'Vaciller la bougie',
+      quote: '« Je bois pour oublier que j’ai honte de boire. »',
+      storyNote: 'Cette visite fut très courte, mais elle plongea le Petit Prince dans une grande mélancolie devant ces rangées silencieuses de bouteilles.',
     },
   },
   {
@@ -250,6 +315,15 @@ export const PLANETS = [
       quote: '“I myself own a flower, which I water every day. I own three volcanoes, which I clean out every week… But you are of no use to the stars.”',
       storyNote: 'Too busy to look up, the Businessman counts five hundred million stars and locks the number in a drawer, mistaking tallies for true ownership.',
     },
+    fr: {
+      shortCode: '328',
+      name: 'Le Businessman',
+      title: 'Astéroïde 328 · Le Businessman',
+      subtitle: 'Registres infinis, anneaux de laiton et bocal d’étoiles',
+      specialLabel: 'Compter les étoiles',
+      quote: '« Moi, je possède une fleur que j’arrose tous les jours. Je possède trois volcans que je ramone toutes les semaines… Mais tu n’es pas utile aux étoiles. »',
+      storyNote: 'Trop occupé pour lever la tête, le Businessman additionne cinq cents millions d’étoiles et enferme leur compte dans un tiroir.',
+    },
   },
   {
     id: 'lamplighter',
@@ -287,6 +361,15 @@ export const PLANETS = [
       specialLabel: 'Toggle Lamp',
       quote: '“When he lights his street lamp, it is as if he brought one more star to life, or one flower. When he puts out his lamp, he sends the flower, or the star, to sleep.”',
       storyNote: 'Barely large enough for a single lamp and its keeper, this planet spins ever faster—yet the faithful Lamplighter is the one grown-up the Little Prince wished to befriend.',
+    },
+    fr: {
+      shortCode: '329',
+      name: 'L’Allumeur',
+      title: 'Astéroïde 329 · L’Allumeur de réverbères',
+      subtitle: 'La plus petite planète, un réverbère parisien et un jour par minute',
+      specialLabel: 'Allumer / Éteindre',
+      quote: '« Quand il allume son réverbère, c’est comme s’il faisait naître une étoile de plus, ou une fleur. Quand il éteint son réverbère, ça endort la fleur ou l’étoile. »',
+      storyNote: 'À peine assez grande pour un réverbère et son gardien, cette planète tourne de plus en plus vite — mais l’allumeur fidèle est le seul adulte dont le Petit Prince aurait voulu faire son ami.',
     },
   },
   {
@@ -326,6 +409,15 @@ export const PLANETS = [
       quote: '“‘Ephemeral’ means ‘which is in danger of speedy disappearance.’” — Here the Little Prince felt his first pang of regret for leaving his rose alone.',
       storyNote: 'Seated before colossal map books and brass instruments, the Geographer never leaves his desk—yet it is he who points the Little Prince toward Earth.',
     },
+    fr: {
+      shortCode: '330',
+      name: 'Le Géographe',
+      title: 'Astéroïde 330 · Le Géographe',
+      subtitle: 'Dix fois plus grande — atlas géants et sphère armillaire en laiton',
+      specialLabel: 'Tourner la sphère',
+      quote: '« Éphémère signifie : qui est menacé de disparition prochaine. » — C’est ici que le Petit Prince éprouva son premier mouvement de regret pour sa rose.',
+      storyNote: 'Assis devant ses énormes livres de géographie, le savant ne quitte jamais son bureau — mais c’est lui qui conseille au Petit Prince de visiter la Terre.',
+    },
   },
   {
     id: 'earth',
@@ -364,6 +456,15 @@ export const PLANETS = [
       quote: '“It is only with the heart that one can see rightly; what is essential is invisible to the eye.”',
       storyNote: 'Beneath the Sahara stars, the Little Prince meets the stranded Pilot, learns the secret of taming from the Fox, and discovers a hidden well in the sand.',
     },
+    fr: {
+      shortCode: 'Terre',
+      name: 'Terre · Renard',
+      title: 'La Terre · Désert du Sahara et le Renard',
+      subtitle: 'Dunes dorées, biplan ancien, puits du désert, blé et apprivoisement',
+      specialLabel: 'Onduler le blé doré',
+      quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
+      storyNote: 'Sous les étoiles du Sahara, le Petit Prince rencontre l’aviateur en panne, découvre le secret d’apprivoiser auprès du Renard et trouve un puits caché dans le sable.',
+    },
   },
   {
     id: 'roses5000',
@@ -401,6 +502,15 @@ export const PLANETS = [
       specialLabel: 'Shimmer Rose Sea',
       quote: '“You are beautiful, but you are empty. One could not die for you. She alone is more important than all the hundreds of you other roses.”',
       storyNote: 'Discovering a garden of five thousand identical roses nearly broke the Little Prince’s heart—until the Fox revealed why his single rose on B-612 is unique in all the universe.',
+    },
+    fr: {
+      shortCode: '5 000 Roses',
+      name: '5 000 Roses',
+      title: 'La Planète des 5 000 Roses · Le Jardin',
+      subtitle: '5 000 roses en fleurs, arche blanche, fontaine et révélation',
+      specialLabel: 'Illuminer les roses',
+      quote: '« Vous êtes belles, mais vous êtes vides. On ne peut pas mourir pour vous. Elle seule est plus importante que vous toutes. »',
+      storyNote: 'Découvrir cinq mille roses semblables à la sienne bouleversa d’abord le Petit Prince — jusqu’à ce que le Renard lui révèle pourquoi sa rose de B-612 est unique au monde.',
     },
   },
 ];

@@ -580,6 +580,238 @@ export const OBJECT_INFO = {
 };
 
 /**
+ * French lore & original Saint-Exupéry quotes for all 32 clickable objects.
+ */
+const OBJECT_INFO_FR = {
+  little_prince: {
+    name: 'Le Petit Prince et son écharpe d’or',
+    tag: 'Voyageur des étoiles',
+    desc: 'Le prince aux cheveux d’or venu de l’astéroïde B-612, son écharpe flottant dans le vent stellaire. Il explore l’univers avec une curiosité pure à la recherche d’un véritable ami.',
+    quote: '« Toutes les grandes personnes ont d’abord été des enfants. Mais peu d’entre elles s’en souviennent. »',
+  },
+  b612_rose: {
+    name: 'La Rose sous globe de verre',
+    tag: 'B-612 · Unique au monde',
+    desc: 'Orgueilleuse, coquette mais secrètement tendre, elle réclame chaque soir un globe de verre contre les courants d’air. Ce n’est qu’en la quittant que le Petit Prince comprend son amour.',
+    quote: '« C’est le temps que tu as perdu pour ta rose qui fait ta rose si importante. »',
+  },
+  b612_volcano_active: {
+    name: 'Les deux volcans en activité',
+    tag: 'B-612 · Rituel du matin',
+    desc: 'Ces deux volcans qui lui arrivent au genou servent à réchauffer son petit-déjeuner. Il les ramone avec soin chaque semaine pour qu’ils brûlent doucement et régulièrement.',
+    quote: '« S’ils sont bien ramonés, les volcans brûlent doucement et régulièrement, sans éruptions. »',
+  },
+  b612_volcano_extinct: {
+    name: 'Le volcan éteint',
+    tag: 'B-612 · On ne sait jamais',
+    desc: 'Même si ce troisième volcan est éteint depuis longtemps, le Petit Prince le ramone aussi fidèlement — car, dit-il, « on ne sait jamais ! »',
+    quote: '« Il possédait aussi un volcan éteint. Mais, comme il disait : “On ne sait jamais !” il ramona donc également le volcan éteint. »',
+  },
+  b612_chair: {
+    name: 'La chaise des couchers de soleil',
+    tag: 'B-612 · 44 couchers de soleil',
+    desc: 'Sur sa planète si petite, il lui suffisait de tirer sa chaise de quelques pas pour contempler à nouveau le crépuscule. Un jour de grande tristesse, il en regarda quarante-quatre.',
+    quote: '« Tu sais… quand on est tellement triste on aime les couchers de soleil… »',
+  },
+  b612_watering_can: {
+    name: 'L’arrosoir',
+    tag: 'B-612 · Soin quotidien',
+    desc: 'L’arrosoir qui sert chaque matin à désaltérer la Rose. À l’opposé du Businessman qui compte les étoiles, il incarne le véritable soin et la responsabilité.',
+    quote: '« Moi, je possède une fleur que j’arrose tous les jours. Je suis utile à ma fleur. »',
+  },
+  b612_baobab: {
+    name: 'Les pousses de baobabs',
+    tag: 'B-612 · Danger caché',
+    desc: 'Jeunes, les baobabs ressemblent aux rosiers ; mais si on ne les arrache pas à temps sur une si petite planète, leurs racines géantes la font éclater !',
+    quote: '« Enfants ! Faites attention aux baobabs ! »',
+  },
+  b612_flora: {
+    name: 'Mousse et fleurs sauvages de B-612',
+    tag: 'B-612 · Petit jardin',
+    desc: 'Une mousse tendre et de minuscules fleurs lumineuses qui tapissent la terre chaude de B-612 au fil des crépuscules.',
+    quote: '« Sa planète était à peine plus grande qu’une maison, mais elle contenait tout son univers. »',
+  },
+  king_throne: {
+    name: 'Le Trône royal',
+    tag: 'Astéroïde 325 · Autorité',
+    desc: 'Un trône simple et majestueux d’où le Roi règne sur tout l’univers — sans aucun sujet, espérant la venue d’un visiteur à qui donner des ordres raisonnables.',
+    quote: '« L’autorité repose d’abord sur la raison. »',
+  },
+  king_crown: {
+    name: 'La Couronne d’or flottante',
+    tag: 'Astéroïde 325 · Souveraineté',
+    desc: 'Sertie de rubis au-dessus du trône, elle symbolise l’obsession d’un pouvoir absolu qui ne commande que ce qui advient naturellement.',
+    quote: '« Il est bien plus difficile de se juger soi-même que de juger autrui. »',
+  },
+  king_scepter: {
+    name: 'Le Sceptre des étoiles',
+    tag: 'Astéroïde 325 · Commandement',
+    desc: 'Avec ce sceptre, le Roi affirme gouverner les étoiles — veillant à ne leur ordonner de tourner que lorsqu’elles tournent déjà.',
+    quote: '« Il faut exiger de chacun ce que chacun peut donner. »',
+  },
+  king_mantle: {
+    name: 'Le Manteau de pourpre et d’hermine',
+    tag: 'Astéroïde 325 · Grand manteau',
+    desc: 'Si immense et somptueux qu’il recouvre presque toute la minuscule planète 325, laissant à peine la place de s’asseoir !',
+    quote: '« La planète était tout encombrée par le magnifique manteau d’hermine. »',
+  },
+  vain_hat: {
+    name: 'Le Chapeau pour saluer',
+    tag: 'Astéroïde 326 · Applaudissements',
+    desc: 'Un haut-de-forme conçu uniquement pour saluer lorsqu’on l’acclame. Dès que les applaudissements s’arrêtent, le spectacle tombe dans le silence.',
+    quote: '« C’est pour saluer quand on m’acclame ! »',
+  },
+  vain_mirror: {
+    name: 'Le Grand Miroir doré',
+    tag: 'Astéroïde 326 · Vanité',
+    desc: 'Un miroir d’apparat qui renvoie sans fin sa propre admiration. Pour le vaniteux, le monde n’existe que pour refléter ses louanges.',
+    quote: '« Pour les vaniteux, les autres hommes sont des admirateurs. »',
+  },
+  vain_stage: {
+    name: 'La Scène illuminée',
+    tag: 'Astéroïde 326 · Monologue',
+    desc: 'Une scène bordée d’ampoules sans aucun spectateur — où il rêve pourtant d’être reconnu comme l’homme le plus beau et le plus riche de sa planète vide.',
+    quote: '« Les vaniteux n’entendent jamais que les louanges. »',
+  },
+  tippler_bottles: {
+    name: 'Bouteilles vides et pleines',
+    tag: 'Astéroïde 327 · Cercle vicieux',
+    desc: 'Des bouteilles émeraude et ambre dispersées en silence sur les pavés : boire pour oublier la honte de boire, prisonnier de son propre piège.',
+    quote: '« Je bois pour oublier que j’ai honte de boire. »',
+  },
+  tippler_candle: {
+    name: 'La Bougie vacillante',
+    tag: 'Astéroïde 327 · Mélancolie',
+    desc: 'Une petite flamme solitaire éclairant le silence du Buveur, plongeant le Petit Prince dans une profonde tristesse.',
+    quote: '« Cette visite fut très courte, mais elle plongea le Petit Prince dans une grande mélancolie. »',
+  },
+  tippler_furniture: {
+    name: 'Table et tabouret de taverne',
+    tag: 'Astéroïde 327 · Solitude',
+    desc: 'Une vieille table en bois et un tabouret où le Buveur demeure immobile dans un silence pesant.',
+    quote: '« Les grandes personnes sont décidément très très bizarres. »',
+  },
+  biz_starjar: {
+    name: 'Le Bocal d’étoiles capturées',
+    tag: 'Astéroïde 328 · Illusion de posséder',
+    desc: 'Le Businessman prétend posséder cinq cents millions d’étoiles — mais comme le souligne le Petit Prince, il ne leur est d’aucune utilité.',
+    quote: '« Tu n’es pas utile aux étoiles. »',
+  },
+  biz_ledgers: {
+    name: 'Les Registres d’étoiles',
+    tag: 'Astéroïde 328 · Additions sans fin',
+    desc: 'Des piles de grands livres reliés de cuir. Trop absorbé par ses chiffres pour contempler le ciel, il enferme le nombre des étoiles dans un tiroir.',
+    quote: '« J’écris sur un petit papier le nombre de mes étoiles, puis je l’enferme à clef. »',
+  },
+  biz_lamp: {
+    name: 'Lampe de banquier et bureau',
+    tag: 'Astéroïde 328 · Affaires sérieuses',
+    desc: 'Un bureau en acajou sous une lampe verte — le royaume d’un homme qui répète sans cesse : « Je suis un homme sérieux ! »',
+    quote: '« Je suis un homme sérieux, je ne m’amuse pas à des balivernes ! »',
+  },
+  biz_ring: {
+    name: 'Anneau de laiton et pièces d’étoiles',
+    tag: 'Astéroïde 328 · Empire des chiffres',
+    desc: 'Un cercle de laiton gradué et des jetons dorés qui transforment la poésie du ciel nocturne en simples colonnes de comptes.',
+    quote: '« Cinq cent un millions de petites choses dorées… »',
+  },
+  lamp_post: {
+    name: 'Le Réverbère parisien',
+    tag: 'Astéroïde 329 · Fidélité',
+    desc: 'Sur la plus petite des planètes où le jour dure une minute, l’Allumeur allume et éteint fidèlement sa lampe — seul adulte à penser à autre chose qu’à lui-même.',
+    quote: '« Quand il allume son réverbère, c’est comme s’il faisait naître une étoile de plus, ou une fleur. »',
+  },
+  lamp_ladder: {
+    name: 'L’Échelle de l’Allumeur',
+    tag: 'Astéroïde 329 · Devoir sans repos',
+    desc: 'Appuyée contre le réverbère. La planète tournant toujours plus vite, il n’a plus une seconde pour dormir, mais respecte la consigne.',
+    quote: '« Peut-être parce qu’il s’occupe d’autre chose que de soi-même. »',
+  },
+  geo_atlas: {
+    name: 'Le Grand Atlas ancien',
+    tag: 'Astéroïde 330 · Éternel et éphémère',
+    desc: 'Ouvert sur le bureau, ce livre ne recense que montagnes et océans, jamais les fleurs jugées « éphémères » — éveillant l’inquiétude du Petit Prince pour sa rose.',
+    quote: '« Nous ne notons pas les fleurs, parce qu’elles sont éphémères. »',
+  },
+  geo_armillary: {
+    name: 'La Sphère armillaire en laiton',
+    tag: 'Astéroïde 330 · Carte céleste',
+    desc: 'Une sphère de laiton qui tourne lentement, traçant la course des mondes. C’est ici que le Géographe conseille au Petit Prince de visiter la Terre.',
+    quote: '« Je te conseille de visiter la planète Terre. Elle a une bonne réputation. »',
+  },
+  geo_telescope: {
+    name: 'Télescope et parchemins',
+    tag: 'Astéroïde 330 · Savant de cabinet',
+    desc: 'Le Géographe ne quitte jamais son bureau ; il attend les récits des explorateurs pour les consigner à l’encre sur ses parchemins.',
+    quote: '« Le géographe est trop important pour flâner. »',
+  },
+  geo_desk: {
+    name: 'Bureau du savant et montagnes',
+    tag: 'Astéroïde 330 · Domaine du savoir',
+    desc: 'Dix fois plus grande que les autres planètes, éclairée à la bougie parmi des montagnes qui ne changent presque jamais de place.',
+    quote: '« Il est très rare qu’une montagne change de place. »',
+  },
+  earth_fox: {
+    name: 'Le Renard',
+    tag: 'Terre · Secret d’apprivoiser',
+    desc: 'Rencontré dans le désert, le sage Renard apprend au Petit Prince ce que signifie « apprivoiser » et lui offre son plus beau secret au moment des adieux.',
+    quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
+  },
+  earth_biplane: {
+    name: 'Le Biplan de l’Aviateur',
+    tag: 'Terre · Rencontre au Sahara',
+    desc: 'En panne de moteur au cœur du Sahara. Tandis que l’Aviateur tentait de le réparer, une petite voix s’éleva derrière lui : « S’il vous plaît… dessine-moi un mouton ! »',
+    quote: '« S’il vous plaît… dessine-moi un mouton ! »',
+  },
+  earth_well: {
+    name: 'Le Puits du désert',
+    tag: 'Terre · Eau née de la marche',
+    desc: 'Découvert à l’aube après une marche sous les étoiles. Sa poulie chantait comme une vieille girouette, et son eau fraîche avait le goût d’une fête.',
+    quote: '« Ce qui embellit le désert, c’est qu’il cache un puits quelque part. »',
+  },
+  earth_wheat: {
+    name: 'Le Champ de blé doré',
+    tag: 'Terre · Couleur du souvenir',
+    desc: 'Le blé ne signifiait rien pour le Renard — mais comme il a la couleur d’or des cheveux du Petit Prince, le vent dans le blé lui rappellera toujours son ami.',
+    quote: '« Le blé, qui est doré, me fera souvenir de toi. Et j’aimerai le bruit du vent dans le blé… »',
+  },
+  earth_clouds: {
+    name: 'Nuages et océan de la Terre',
+    tag: 'Terre · Vaste monde',
+    desc: 'De doux nuages blancs glissant au-dessus des dunes dorées et de l’océan bleu — une planète immense peuplée de millions d’histoires.',
+    quote: '« La Terre n’est pas une planète quelconque ! »',
+  },
+  roses_archway: {
+    name: 'L’Arche blanche aux roses',
+    tag: '5 000 Roses · Entrée du jardin',
+    desc: 'Une arche en fer forgé couverte de roses lumineuses et d’une lanterne dorée — l’entrée du jardin où le Petit Prince comprit la valeur de son unique fleur.',
+    quote: '« Elles ressemblaient toutes à sa fleur ! »',
+  },
+  roses_fountain: {
+    name: 'La Fontaine en marbre',
+    tag: '5 000 Roses · Eaux calmes',
+    desc: 'Une fontaine de marbre qui rafraîchit ce jardin fleuri — rappelant que ce qui fait rayonner une rose, c’est l’attention qu’on lui porte.',
+    quote: '« C’est l’amour qu’on donne à une fleur qui la rend unique au monde. »',
+  },
+  roses_bench: {
+    name: 'Le Banc du jardin',
+    tag: '5 000 Roses · Lieu de clarté',
+    desc: 'Là où le Petit Prince pleura d’abord en se croyant pauvre, avant de revenir avec la sagesse du Renard pour sourire devant les cinq mille roses.',
+    quote: '« Vous êtes belles, mais vous êtes vides. On ne peut pas mourir pour vous. »',
+  },
+  roses_sea: {
+    name: 'La Mer des 5 000 Roses',
+    tag: '5 000 Roses · Jardin en fleurs',
+    desc: 'Cinq mille roses épanouies sous les étoiles ! Pourtant, parce qu’il a arrosé, abrité et écouté sa seule rose de B-612, elle vaut infiniment plus que tout ce jardin.',
+    quote: '« Elle seule est plus importante que vous toutes. »',
+  },
+};
+
+Object.keys(OBJECT_INFO_FR).forEach((k) => {
+  if (OBJECT_INFO[k]) OBJECT_INFO[k].fr = OBJECT_INFO_FR[k];
+});
+
+/**
  * Resolves any clicked Three.js mesh inside a planet (or the Little Prince)
  * to its OBJECT_INFO key, or returns null if it's bare terrain.
  */

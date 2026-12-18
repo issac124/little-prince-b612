@@ -238,4 +238,121 @@ export const INTRO_CONTENT = {
       },
     ],
   },
+  fr: {
+    eyebrow: 'LE PETIT PRINCE · GUIDE INTERSTELLAIRE',
+    heading: 'Le Petit Prince · Voyage à travers les Planètes',
+    preface:
+      'Si Le Petit Prince fascine autant, c’est que les six astéroïdes qu’il visite après avoir quitté B-612 agissent comme six miroirs déformants, chacun révélant une absurdité, une solitude ou une obsession du monde des grandes personnes. Découvrez l’essentiel et les citations emblématiques de chaque planète — de sa maison jusqu’à la Terre et au jardin des 5 000 roses :',
+    enterBtn: '✦ Entrer dans l’univers 3D de B-612',
+    enterBottomBtn: '✦ Commencer le voyage sur B-612',
+    visitPlanetBtn: 'Voler vers cette planète →',
+    highlightsLabel: 'L’Essentiel',
+    quotesLabel: 'Citations célèbres',
+    epilogue:
+      'Ensemble, ces planètes forment une boussole de vie : les premiers astéroïdes nous montrent quel adulte ne pas devenir, tandis que le Renard et la Rose sur Terre nous apprennent pourquoi aimer et s’engager en valent la peine.',
+    planets: [
+      {
+        planetIndex: 0,
+        badge: 'B-612',
+        title: 'L’astéroïde B-612 (La maison du Petit Prince)',
+        lead: 'Ici se dressent deux volcans en activité, un volcan éteint et cette rose orgueilleuse mais tendre — là où germent les thèmes de l’apprivoisement et de la responsabilité.',
+        highlights:
+          'Chaque matin, le Petit Prince ramone ses volcans, arrache les pousses de baobabs et prend soin de sa rose. Même s’il part trop jeune pour savoir l’aimer, leur histoire reste le repère de tout son voyage.',
+        quotes: [
+          '« C’est le temps que tu as perdu pour ta rose qui fait ta rose si importante. » (Révélé plus tard par le Renard)',
+          '« Si l’on n’aime pas, comment pourrait-on jamais être blessé ? »',
+        ],
+      },
+      {
+        planetIndex: 1,
+        badge: '325',
+        title: '1. La planète du Roi (Astéroïde 325)',
+        lead: 'Habitée par un monarque vêtu de pourpre et d’hermine, sans aucun sujet sur qui régner.',
+        highlights:
+          'Prétendant gouverner l’univers entier, le Roi demeure pourtant « raisonnable » : il n’ordonne que ce qui se produira de toute façon, comme commander au soleil de se coucher au crépuscule. Une satire douce de l’illusion du pouvoir.',
+        quotes: [
+          '« Il faut exiger de chacun ce que chacun peut donner. L’autorité repose d’abord sur la raison. »',
+          '« Il est bien plus difficile de se juger soi-même que de juger autrui. Si tu réussis à bien te juger, c’est que tu es un véritable sage. »',
+        ],
+      },
+      {
+        planetIndex: 2,
+        badge: '326',
+        title: '2. La planète du Vaniteux (Astéroïde 326)',
+        lead: 'Un homme coiffé d’un chapeau y attend éternellement qu’on l’applaudisse.',
+        highlights:
+          'Dès que le Petit Prince frappe dans ses mains, il soulève son chapeau pour saluer ; dès que les applaudissements cessent, le silence retombe. Il n’écoute que les louanges et ignore tout lien véritable.',
+        quotes: [
+          '« Pour les vaniteux, les autres hommes sont des admirateurs. »',
+          '« Les vaniteux n’entendent jamais que les louanges. »',
+        ],
+      },
+      {
+        planetIndex: 3,
+        badge: '327',
+        title: '3. La planète du Buveur (Astéroïde 327)',
+        lead: 'Un dialogue très bref et bouleversant sur une planète couverte de bouteilles vides et pleines.',
+        highlights:
+          'Pourquoi boit-il ? « Pour oublier. » Oublier quoi ? « Que j’ai honte. » Honte de quoi ? « Honte de boire ! » Un portrait saisissant du cercle vicieux dans lequel on s’enferme soi-même.',
+        quotes: ['« Je bois pour oublier que j’ai honte de boire. »'],
+      },
+      {
+        planetIndex: 4,
+        badge: '328',
+        title: '4. La planète du Businessman (Astéroïde 328)',
+        lead: 'Si occupé qu’il ne lève même pas la tête, répétant sans fin ses additions.',
+        highlights:
+          'Il affirme « posséder » toutes les étoiles parce qu’il y a pensé le premier et enferme leur nombre dans un tiroir. Le Petit Prince lui réplique : tu n’es d’aucune utilité aux étoiles, alors que moi j’arrose ma rose et je ramone mes volcans.',
+        quotes: [
+          '« J’écris sur un petit papier le nombre de mes étoiles. Et puis j’enferme à clef ce papier-là dans un tiroir. »',
+          '« Les grandes personnes sont décidément tout à fait extraordinaires. »',
+        ],
+      },
+      {
+        planetIndex: 5,
+        badge: '329',
+        title: '5. La planète de l’Allumeur de réverbères (Astéroïde 329)',
+        lead: 'Avant la Terre, le seul adulte dont le Petit Prince pensa pouvoir faire son ami.',
+        highlights:
+          'Sa minuscule planète tournant de plus en plus vite, le jour et la nuit alternent chaque minute, ne lui laissant aucun répit. Pourtant le Petit Prince l’admire, car il s’occupe d’autre chose que de lui-même.',
+        quotes: ['« Celui-là est le seul dont j’eusse pu faire mon ami. Peut-être parce qu’il s’occupe d’autre chose que de soi-même. »'],
+      },
+      {
+        planetIndex: 6,
+        badge: '330',
+        title: '6. La planète du Géographe (Astéroïde 330)',
+        lead: 'Un vieux savant assis devant d’énormes livres, qui n’a jamais quitté son bureau.',
+        highlights:
+          'Il attend des explorateurs qu’ils lui décrivent montagnes et océans, mais refuse de noter les fleurs car elles sont « éphémères ». Pour la première fois, le Petit Prince réalise qu’il a laissé sa rose fragile toute seule.',
+        quotes: [
+          '« Les géographies sont les livres les plus sérieux de tous les livres. Ils ne se démodent jamais. »',
+          '« Nous ne notons pas les fleurs, parce qu’elles sont éphémères. »',
+        ],
+      },
+      {
+        planetIndex: 7,
+        badge: 'Terre',
+        title: '7. La Terre (Le cœur et l’apogée du récit)',
+        lead: 'Sur le conseil du Géographe, le Petit Prince rejoint sa dernière étape : la Terre.',
+        highlights:
+          'Dans le désert du Sahara, il rencontre le Serpent, pleure devant un jardin de roses, découvre auprès du Renard le vrai sens d’« apprivoiser » et tisse une amitié inoubliable avec l’Aviateur.',
+        quotes: [
+          '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. » (Le Renard)',
+          '« Tu n’es encore pour moi qu’un petit garçon tout semblable à cent mille petits garçons… Mais, si tu m’apprivoises, nous aurons besoin l’un de l’autre. » (Le Renard)',
+          '« Ce qui embellit le désert, c’est qu’il cache un puits quelque part. » (Le Petit Prince)',
+        ],
+      },
+      {
+        planetIndex: 8,
+        badge: '5 000 Roses',
+        title: '8. La planète des 5 000 Roses (La révélation du jardin)',
+        lead: 'Un jardin merveilleux de cinq mille roses semblables qui lui brisa d’abord le cœur, avant de lui révéler ce qui rend un être unique.',
+        highlights:
+          'En voyant cinq mille roses en fleurs, le Petit Prince se crut pauvre ; mais après les paroles du Renard, il comprit que parce qu’il avait arrosé, protégé et écouté sa seule rose de B-612, elle surpassait toutes les autres.',
+        quotes: [
+          '« Vous êtes belles, mais vous êtes vides. On ne peut pas mourir pour vous. Elle seule est plus importante que vous toutes. »',
+        ],
+      },
+    ],
+  },
 };
