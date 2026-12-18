@@ -8,6 +8,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PLANETS, UI_TEXT } from './planets.js';
 import { INTRO_CONTENT } from './introData.js';
 import { OBJECT_INFO, resolveObjectInfoKey } from './objectInfo.js';
+import { QUIZ_UI, QUIZ_QUESTIONS } from './quizData.js';
+import { visitCounters } from './counters.js';
+import { captureWorldPhoto } from './photoStudio.js';
+import { initMcpBridge } from './mcpBridge.js';
 import { musicBox } from './audio.js';
 
 // ---------------------------------------------------------------------------
@@ -43,6 +47,35 @@ const introEnterTop = document.getElementById('intro-enter-top');
 const introEnterBottom = document.getElementById('intro-enter-bottom');
 const introLangBtn = document.getElementById('intro-lang-btn');
 const introLangLabel = document.getElementById('intro-lang-label');
+const introVisitorPill = document.getElementById('intro-visitor-pill');
+const introQuizJump = document.getElementById('intro-quiz-jump');
+const introQuizSection = document.getElementById('intro-quiz');
+const quizTitle = document.getElementById('quiz-title');
+const quizSub = document.getElementById('quiz-sub');
+const quizScoreEl = document.getElementById('quiz-score');
+const quizResetBtn = document.getElementById('quiz-reset');
+const quizRankEl = document.getElementById('quiz-rank');
+const quizListEl = document.getElementById('quiz-list');
+
+const hudVisitors = document.getElementById('hud-visitors');
+const hudPlanetVisits = document.getElementById('hud-planet-visits');
+const hudMcpBadge = document.getElementById('hud-mcp-badge');
+
+const btnPhoto = document.getElementById('btn-photo');
+const btnPhotoLabel = document.getElementById('btn-photo-label');
+const cameraFlash = document.getElementById('camera-flash');
+const photoModal = document.getElementById('photo-modal');
+const photoModalTitle = document.getElementById('photo-modal-title');
+const photoPreview = document.getElementById('photo-preview');
+const photoClose = document.getElementById('photo-close');
+const photoModePostcard = document.getElementById('photo-mode-postcard');
+const photoModeClean = document.getElementById('photo-mode-clean');
+const photoDownload = document.getElementById('photo-download');
+
+let lastPhotoPostcardUrl = '';
+let lastPhotoCleanUrl = '';
+let photoUsePostcard = true;
+const quizAnswers = {};
 const btnOverviewLabel = document.getElementById('btn-overview-label');
 const btnSpecial = document.getElementById('btn-special');
 const btnSpecialLabel = document.getElementById('btn-special-label');
@@ -874,6 +907,7 @@ function renderIntroGuide() {
       <div class="intro-card-head">
         <span class="intro-orb">✦</span>
         <h2 class="intro-card-title">${item.title}</h2>
+        <span class="intro-card-visits" data-planet-id="${pData.id}">${T().planetVisitsLabel(visitCounters.getPlanetCount(pData.id))}</span>
       </div>
       <p class="intro-card-lead">${item.lead}</p>
       <div class="intro-section-label">${content.highlightsLabel}</div>
@@ -923,6 +957,167 @@ function raycastActiveObject() {
   return null;
 }
 
+function renderQuiz() {
+  if (!quizListEl) return;
+  const qu = QUIZ_UI[currentLang];
+  quizTitle.textContent = qu.sectionTitle;
+  quizSub.textContent = qu.sectionSub;
+  if (introQuizJump) introQuizJump.textContent = qu.navBtn;
+  if (quizResetBtn) quizResetBtn.textContent = qu.resetBtn;
+
+  let score = 0;
+  let answered = 0;
+  QUIZ_QUESTIONS.forEach((item, idx) => {
+    if (typeof quizAnswers[idx] === 'number') {
+      answered++;
+      if (quizAnswers[idx] === item.answer) score++;
+    }
+  });
+  quizScoreEl.textContent = qu.scoreLabel(score, answered, QUIZ_QUESTIONS.length);
+  if (answered === QUIZ_QUESTIONS.length) {
+    quizRankEl.textContent = qu.rankTitle(score);
+    quizRankEl.classList.remove('hidden');
+  } else {
+    quizRankEl.classList.add('hidden');
+  }
+
+  quizListEl.innerHTML = '';
+  QUIZ_QUESTIONS.forEach((item, qIdx) => {
+    const loc = item[currentLang];
+    const chosen = quizAnswers[qIdx];
+    const isAnswered = typeof chosen === 'number';
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+
+    const optsHtml = loc.options
+      .map((opt, oIdx) => {
+        let cls = 'quiz-opt';
+        if (isAnswered) {
+          if (oIdx === item.answer) cls += ' correct';
+          else if (oIdx === chosen) cls += ' wrong';
+        }
+        return `<button class="${cls}" type="button" data-opt="${oIdx}" ${isAnswered ? 'disabled' : ''}>${opt}</button>`;
+      })
+      .join('');
+
+    const isRight = chosen === item.answer;
+    const fbCls = isAnswered ? 'quiz-feedback' : 'quiz-feedback hidden';
+    const fbLead = isRight ? qu.correctBadge : qu.wrongBadge;
+
+    card.innerHTML = `
+      <div class="quiz-q">${loc.q}</div>
+      <div class="quiz-options">${optsHtml}</div>
+      <div class="${fbCls}">
+        <strong>${fbLead}</strong> ${loc.explain}
+        <div><button class="quiz-visit-link" type="button">${qu.visitHint}</button></div>
+      </div>
+    `;
+
+    card.querySelectorAll('.quiz-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        quizAnswers[qIdx] = Number(btn.dataset.opt);
+        if (quizAnswers[qIdx] === item.answer) musicBox.playHopSparkle();
+        renderQuiz();
+      });
+    });
+
+    const visitBtn = card.querySelector('.quiz-visit-link');
+    if (visitBtn) {
+      visitBtn.addEventListener('click', () => closeIntro(item.planetIndex));
+    }
+
+    quizListEl.appendChild(card);
+  });
+}
+
+function updateCounterUI() {
+  const t = T();
+  const snap = visitCounters.getSnapshot();
+  const totalText = `👁 ${t.visitorsLabel(snap.totalVisitors)}`;
+  if (introVisitorPill) introVisitorPill.textContent = totalText;
+  if (hudVisitors) hudVisitors.textContent = totalText;
+
+  const curPlanet = PLANETS[currentPlanetIndex];
+  if (hudPlanetVisits && curPlanet) {
+    hudPlanetVisits.textContent = `✦ ${t.planetVisitsLabel(visitCounters.getPlanetCount(curPlanet.id))}`;
+  }
+
+  document.querySelectorAll('.planet-node').forEach((btn, idx) => {
+    const vEl = btn.querySelector('.node-visits');
+    if (vEl) vEl.textContent = `✦ ${visitCounters.getPlanetCount(PLANETS[idx].id)}`;
+  });
+
+  document.querySelectorAll('.intro-card-visits').forEach((el) => {
+    const pid = el.dataset.planetId;
+    if (pid) el.textContent = t.planetVisitsLabel(visitCounters.getPlanetCount(pid));
+  });
+}
+
+function updatePhotoPreviewMode() {
+  const url = photoUsePostcard ? lastPhotoPostcardUrl : lastPhotoCleanUrl;
+  if (photoPreview) photoPreview.src = url;
+  if (photoDownload) {
+    photoDownload.href = url;
+    const pid = PLANETS[currentPlanetIndex].id;
+    photoDownload.download = `little-prince-${pid}-${photoUsePostcard ? 'postcard' : '3d'}.png`;
+  }
+  if (photoModePostcard) photoModePostcard.classList.toggle('active', photoUsePostcard);
+  if (photoModeClean) photoModeClean.classList.toggle('active', !photoUsePostcard);
+}
+
+function takePhotoSnapshot({ showModal = true, postcard = true } = {}) {
+  const p = PLANETS[currentPlanetIndex];
+  const pt = PText(p);
+
+  // Brief shutter flash + camera SFX
+  if (cameraFlash) {
+    cameraFlash.classList.add('flash');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => cameraFlash.classList.remove('flash'));
+    });
+  }
+  try {
+    musicBox.playShutter();
+  } catch {
+    // ignore if AudioContext blocked
+  }
+
+  lastPhotoPostcardUrl = captureWorldPhoto({
+    composer,
+    renderer,
+    planetCode: p.code,
+    planetTitle: pt.title,
+    quote: pt.quote,
+    postcard: true,
+  });
+  lastPhotoCleanUrl = captureWorldPhoto({
+    composer,
+    renderer,
+    planetCode: p.code,
+    planetTitle: pt.title,
+    quote: pt.quote,
+    postcard: false,
+  });
+
+  if (showModal && photoModal) {
+    photoUsePostcard = postcard;
+    updatePhotoPreviewMode();
+    photoModal.classList.remove('hidden');
+  }
+
+  const chosenUrl = postcard ? lastPhotoPostcardUrl : lastPhotoCleanUrl;
+  return {
+    planetId: p.id,
+    title: pt.title,
+    dataUrl: chosenUrl,
+    base64: chosenUrl.split(',')[1],
+  };
+}
+
+function closePhotoModal() {
+  if (photoModal) photoModal.classList.add('hidden');
+}
+
 function applyLanguage() {
   const t = T();
   document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : currentLang;
@@ -933,6 +1128,13 @@ function applyLanguage() {
   btnOverviewLabel.textContent = t.overviewBtn;
   btnOverview.title = t.overviewTitle;
   btnSpecial.title = t.specialTitle;
+  if (btnPhotoLabel) btnPhotoLabel.textContent = t.photoBtn;
+  if (btnPhoto) btnPhoto.title = t.photoTitle;
+  if (photoModalTitle) photoModalTitle.textContent = t.photoModalTitle;
+  if (photoModePostcard) photoModePostcard.textContent = t.photoPostcard;
+  if (photoModeClean) photoModeClean.textContent = t.photoClean;
+  if (photoDownload) photoDownload.textContent = `⬇ ${t.photoDownload}`;
+  if (hudMcpBadge) hudMcpBadge.textContent = `✦ ${t.mcpReady}`;
   btnMusicLabel.textContent = t.musicBtn;
   btnMusic.title = t.musicTitle;
   btnQuoteLabel.textContent = t.quoteBtn;
@@ -952,7 +1154,9 @@ function applyLanguage() {
   });
 
   renderIntroGuide();
+  renderQuiz();
   selectPlanetUI(currentPlanetIndex);
+  updateCounterUI();
   if (activeObjectKey) showObjectCard(activeObjectKey);
 }
 
@@ -1058,6 +1262,7 @@ PLANETS.forEach((p, idx) => {
     <span class="node-orb">✦</span>
     <span class="node-code">${pt.shortCode}</span>
     <span class="node-name">${pt.name}</span>
+    <span class="node-visits">✦ 0</span>
   `;
   btn.addEventListener('click', () => jumpToPlanet(idx));
   planetNav.appendChild(btn);
@@ -1096,7 +1301,37 @@ if (btnGuide) btnGuide.addEventListener('click', openIntro);
 if (introLangBtn) introLangBtn.addEventListener('click', toggleLanguage);
 if (introEnterTop) introEnterTop.addEventListener('click', () => closeIntro());
 if (introEnterBottom) introEnterBottom.addEventListener('click', () => closeIntro(0));
+if (introQuizJump && introQuizSection) {
+  introQuizJump.addEventListener('click', () => {
+    introQuizSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+if (quizResetBtn) {
+  quizResetBtn.addEventListener('click', () => {
+    Object.keys(quizAnswers).forEach((k) => delete quizAnswers[k]);
+    renderQuiz();
+  });
+}
 if (objectClose) objectClose.addEventListener('click', hideObjectCard);
+if (btnPhoto) btnPhoto.addEventListener('click', () => takePhotoSnapshot({ showModal: true, postcard: true }));
+if (photoClose) photoClose.addEventListener('click', closePhotoModal);
+if (photoModal) {
+  photoModal.addEventListener('click', (e) => {
+    if (e.target === photoModal) closePhotoModal();
+  });
+}
+if (photoModePostcard) {
+  photoModePostcard.addEventListener('click', () => {
+    photoUsePostcard = true;
+    updatePhotoPreviewMode();
+  });
+}
+if (photoModeClean) {
+  photoModeClean.addEventListener('click', () => {
+    photoUsePostcard = false;
+    updatePhotoPreviewMode();
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Keyboard Controls (WASD / Arrows walk, Space hop, 1-9 jump planet, O overview, L lang, G guide)
@@ -1124,7 +1359,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') btnMusic.click();
   if (e.code === 'KeyE') btnSpecial.click();
   if (e.code === 'KeyG') openIntro();
-  if (e.code === 'Escape') hideObjectCard();
+  if (e.code === 'KeyP') takePhotoSnapshot({ showModal: true, postcard: true });
+  if (e.code === 'Escape') {
+    hideObjectCard();
+    closePhotoModal();
+  }
 });
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -1421,6 +1660,8 @@ function animate() {
       placePrinceOnPlanet(currentPlanetIndex, princeState.theta, princeState.phi);
       birdFlock.visible = false;
       flightBanner.classList.add('hidden');
+      visitCounters.visitPlanet(dest.id);
+      updateCounterUI();
     }
   } else if (littlePrince) {
     // Fade out stardust trail after landing
@@ -1522,7 +1763,171 @@ window.__LP_WORLD__ = {
   }),
 };
 
+// Subscribe to live visitor & planet counters
+visitCounters.onChange(updateCounterUI);
+
+// Initialize MCP Bridge (WebSocket + WebMCP + window.__LP_MCP__)
+function getClickableObjectsForPlanet(planetId) {
+  const prefixMap = {
+    b612: 'b612_',
+    king: 'king_',
+    vain: 'vain_',
+    tippler: 'tippler_',
+    businessman: 'biz_',
+    lamplighter: 'lamp_',
+    geographer: 'geo_',
+    earth: 'earth_',
+    roses5000: 'roses_',
+  };
+  const pref = prefixMap[planetId] || '';
+  return ['little_prince', ...Object.keys(OBJECT_INFO).filter((k) => k.startsWith(pref))];
+}
+
+initMcpBridge(
+  {
+    get_world_state: () => {
+      const p = PLANETS[currentPlanetIndex];
+      return {
+        planetId: p.id,
+        planetCode: p.code,
+        planetTitle: PText(p).title,
+        lang: currentLang,
+        isOverview,
+        isFlying: flight.active,
+        prince: {
+          theta: Number(princeState.theta.toFixed(3)),
+          phi: Number(princeState.phi.toFixed(3)),
+          hopY: Number(princeState.hopY.toFixed(3)),
+        },
+        counters: visitCounters.getSnapshot(),
+        activeObjectKey,
+        clickableObjects: getClickableObjectsForPlanet(p.id),
+      };
+    },
+    list_planets: () =>
+      PLANETS.map((p, idx) => ({
+        index: idx,
+        id: p.id,
+        code: p.code,
+        name: PText(p).name,
+        title: PText(p).title,
+        visits: visitCounters.getPlanetCount(p.id),
+      })),
+    jump_to_planet: ({ planet }) => {
+      const idx = PLANETS.findIndex((p) => p.id === planet);
+      if (idx === -1) throw new Error(`Unknown planet: ${planet}`);
+      closeIntro();
+      jumpToPlanet(idx);
+      return { status: 'flying', targetPlanet: planet, title: PText(PLANETS[idx]).title };
+    },
+    walk_prince: ({ direction, steps = 4, theta, phi }) => {
+      closeIntro();
+      if (flight.active) return { status: 'busy_flying' };
+      const stepRad = 0.14 * Math.max(1, Math.min(20, steps));
+      if (typeof phi === 'number') {
+        princeState.phi = Math.max(0.22, Math.min(Math.PI - 0.22, phi));
+      } else if (direction === 'north') {
+        princeState.phi = Math.max(0.22, princeState.phi - stepRad);
+        princeState.heading = Math.PI;
+      } else if (direction === 'south') {
+        princeState.phi = Math.min(Math.PI - 0.22, princeState.phi + stepRad);
+        princeState.heading = 0;
+      }
+      if (typeof theta === 'number') {
+        princeState.theta = theta;
+      } else if (direction === 'east') {
+        princeState.theta += stepRad / Math.max(0.35, Math.sin(princeState.phi));
+        princeState.heading = Math.PI * 0.5;
+      } else if (direction === 'west') {
+        princeState.theta -= stepRad / Math.max(0.35, Math.sin(princeState.phi));
+        princeState.heading = -Math.PI * 0.5;
+      }
+      placePrinceOnPlanet(currentPlanetIndex, princeState.theta, princeState.phi);
+      return {
+        status: 'walked',
+        planetId: PLANETS[currentPlanetIndex].id,
+        theta: Number(princeState.theta.toFixed(3)),
+        phi: Number(princeState.phi.toFixed(3)),
+      };
+    },
+    hop_prince: () => {
+      closeIntro();
+      if (!flight.active) {
+        princeState.hopVel = 3.2;
+        musicBox.playHopSparkle();
+      }
+      return { status: 'hopped', planetId: PLANETS[currentPlanetIndex].id };
+    },
+    inspect_object: ({ objectKey }) => {
+      closeIntro();
+      if (!OBJECT_INFO[objectKey]) {
+        throw new Error(`Unknown objectKey "${objectKey}". Valid keys on this planet: ${getClickableObjectsForPlanet(PLANETS[currentPlanetIndex].id).join(', ')}`);
+      }
+      showObjectCard(objectKey);
+      musicBox.playHopSparkle();
+      return {
+        objectKey,
+        ...OBJECT_INFO[objectKey][currentLang],
+      };
+    },
+    trigger_planet_action: () => {
+      closeIntro();
+      btnSpecial.click();
+      return {
+        status: 'triggered',
+        planetId: PLANETS[currentPlanetIndex].id,
+        action: PText(PLANETS[currentPlanetIndex]).specialLabel,
+      };
+    },
+    set_camera_view: ({ overview, azimuthDeg, elevationDeg, distance }) => {
+      closeIntro();
+      if (typeof overview === 'boolean' && overview !== isOverview) {
+        toggleOverview();
+      }
+      if (!isOverview && (typeof azimuthDeg === 'number' || typeof elevationDeg === 'number' || typeof distance === 'number')) {
+        const p = PLANETS[currentPlanetIndex];
+        const center = new THREE.Vector3(...p.position);
+        const dist = distance || p.cameraDist;
+        const az = ((azimuthDeg ?? 45) * Math.PI) / 180;
+        const el = (Math.max(-60, Math.min(80, elevationDeg ?? 25)) * Math.PI) / 180;
+        camLerp.active = true;
+        camLerp.t = 0;
+        camLerp.startPos.copy(camera.position);
+        camLerp.startTarget.copy(controls.target);
+        camLerp.endTarget.copy(center);
+        camLerp.endPos.set(
+          center.x + dist * Math.cos(el) * Math.sin(az),
+          center.y + dist * Math.sin(el),
+          center.z + dist * Math.cos(el) * Math.cos(az)
+        );
+      }
+      return { status: 'camera_updated', isOverview };
+    },
+    set_language: ({ lang }) => {
+      if (!LANGS.includes(lang)) throw new Error(`Unsupported lang: ${lang}`);
+      currentLang = lang;
+      localStorage.setItem('lp_lang', currentLang);
+      applyLanguage();
+      return { status: 'language_updated', lang: currentLang };
+    },
+    take_photo: ({ postcard = true } = {}) => {
+      closeIntro();
+      const shot = takePhotoSnapshot({ showModal: false, postcard });
+      return {
+        planetId: shot.planetId,
+        title: shot.title,
+        base64: shot.base64,
+      };
+    },
+  },
+  (connected) => {
+    if (hudMcpBadge) hudMcpBadge.classList.toggle('hidden', !connected);
+  }
+);
+
 loadAllAssets().then(() => {
+  visitCounters.init(PLANETS.map((p) => p.id));
+  visitCounters.visitPlanet(PLANETS[0].id);
   animate();
 }).catch((err) => {
   console.error('Failed to load Little Prince world:', err);

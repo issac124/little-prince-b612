@@ -109,6 +109,31 @@ class StarryMusicBox {
     this.playTone(880, 0.65, 0.035, 'sine', 0);
     this.playTone(1174.66, 0.75, 0.028, 'sine', 0.05);
   }
+
+  playShutter() {
+    this.ensureContext();
+    const now = this.ctx.currentTime;
+    // Crisp mechanical shutter click + soft sparkle chime
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.06);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+    this.playTone(1046.5, 0.55, 0.03, 'sine', 0.05);
+  }
 }
 
 export const musicBox = new StarryMusicBox();

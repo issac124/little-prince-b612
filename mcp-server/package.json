@@ -1,0 +1,15 @@
+{
+  "name": "little-prince-b612-mcp",
+  "version": "1.0.0",
+  "description": "MCP server that lets AI agents enter and control The Little Prince B-612 3D Miniature World",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "ws": "^8.18.0",
+    "zod": "^3.24.0"
+  }
+}

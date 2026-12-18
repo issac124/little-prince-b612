@@ -30,9 +30,11 @@
         <span id="intro-eyebrow">LE PETIT PRINCE · 星際旅程導讀</span>
       </div>
       <div class="intro-topbar-right">
+        <span id="intro-visitor-pill" class="counter-pill">👁 訪客 1</span>
+        <button id="intro-quiz-jump" class="pill-btn" type="button">❓ 十問挑戰</button>
         <button id="intro-lang-btn" class="pill-btn" title="Switch Language (L)">
           <span class="icon">🌐</span>
-          <span class="label" id="intro-lang-label">EN</span>
+          <span class="label" id="intro-lang-label">中文</span>
         </button>
         <button id="intro-enter-top" class="cta-btn">✦ 啟程進入 B-612 微縮世界</button>
       </div>
@@ -46,6 +48,22 @@
 
       <div id="intro-cards" class="intro-cards"></div>
 
+      <!-- Interactive 10-Question Planet Quiz -->
+      <section id="intro-quiz" class="quiz-section" aria-label="星球十問挑戰">
+        <div class="quiz-header">
+          <div>
+            <h2 id="quiz-title">✦ 星球十問挑戰</h2>
+            <p id="quiz-sub" class="quiz-sub"></p>
+          </div>
+          <div class="quiz-score-wrap">
+            <span id="quiz-score" class="quiz-score-pill">得分：0 / 10</span>
+            <button id="quiz-reset" class="pill-btn" type="button">重新挑戰</button>
+          </div>
+        </div>
+        <div id="quiz-rank" class="quiz-rank hidden"></div>
+        <div id="quiz-list" class="quiz-list"></div>
+      </section>
+
       <footer class="intro-footer">
         <p id="intro-epilogue" class="intro-epilogue"></p>
         <button id="intro-enter-bottom" class="cta-btn cta-large">✦ 踏上 B-612 開始星際旅程</button>
@@ -56,10 +74,38 @@
   <!-- Hover Tooltip for 3D Planets -->
   <div id="planet-tooltip" class="hidden"></div>
 
+  <!-- Camera Shutter Flash & Photo Postcard Modal -->
+  <div id="camera-flash" class="camera-flash"></div>
+  <div id="photo-modal" class="photo-modal hidden" role="dialog" aria-modal="true">
+    <div class="photo-modal-box">
+      <div class="photo-modal-head">
+        <h2 id="photo-modal-title">✦ 星空明信片已拍攝</h2>
+        <button id="photo-close" class="object-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="photo-preview-wrap">
+        <img id="photo-preview" alt="Little Prince 3D Snapshot" />
+      </div>
+      <div class="photo-modal-actions">
+        <div class="photo-mode-group">
+          <button id="photo-mode-postcard" class="pill-btn active" type="button">含語錄明信片</button>
+          <button id="photo-mode-clean" class="pill-btn" type="button">純淨 3D 原圖</button>
+        </div>
+        <a id="photo-download" class="cta-btn" download="little-prince-b612.png">⬇ 下載 PNG 相片</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Header HUD -->
   <header class="hud-top">
     <div class="brand-card">
-      <div class="planet-code" id="hud-code">ASTEROID B-612</div>
+      <div class="brand-meta-row">
+        <div class="planet-code" id="hud-code">ASTEROID B-612</div>
+        <div class="hud-counters">
+          <span id="hud-visitors" class="mini-counter">👁 訪客 1</span>
+          <span id="hud-planet-visits" class="mini-counter">✦ 到訪 1 次</span>
+          <span id="hud-mcp-badge" class="mcp-badge hidden">✦ MCP Live</span>
+        </div>
+      </div>
       <h1 class="planet-title" id="hud-title">B612 小行星 · 玫瑰與火山</h1>
       <p class="planet-sub" id="hud-subtitle">小王子的家園</p>
     </div>
@@ -76,6 +122,10 @@
       <button id="btn-special" class="pill-btn" title="星球互動 (E)">
         <span class="icon">🌅</span>
         <span class="label" id="btn-special-label">睇日落</span>
+      </button>
+      <button id="btn-photo" class="pill-btn" title="拍攝星空明信片 (P)">
+        <span class="icon">📷</span>
+        <span class="label" id="btn-photo-label">影相</span>
       </button>
       <button id="btn-music" class="pill-btn" title="開關星空音樂盒 (M)">
         <span class="icon">♪</span>
