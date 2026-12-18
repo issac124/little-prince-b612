@@ -1,6 +1,9 @@
+// Optional default Cloudflare Workers Remote MCP WebSocket endpoint
+const DEFAULT_REMOTE_MCP_WS = null;
+
 /**
  * Browser-side MCP Bridge (WebSocket + W3C WebMCP + window.__LP_MCP__)
- * Connects automatically on localhost OR when ?mcp=ws://127.0.0.1:8765 is passed in URL.
+ * Priority: ?mcp=wss://... query param -> DEFAULT_REMOTE_MCP_WS -> localhost ws://127.0.0.1:8765
  */
 export function initMcpBridge(handlers, onStatusChange) {
   // Expose direct browser API for in-page AI agents & DevTools
@@ -42,11 +45,11 @@ export function initMcpBridge(handlers, onStatusChange) {
     return await fn(params);
   }
 
-  // Decide whether to connect to local MCP WebSocket bridge
+  // Decide whether to connect to a Remote or Local MCP WebSocket bridge
   const urlParams = new URLSearchParams(window.location.search);
   const explicitWs = urlParams.get('mcp');
   const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const wsUrl = explicitWs || (isLocal ? 'ws://127.0.0.1:8765' : null);
+  const wsUrl = explicitWs || DEFAULT_REMOTE_MCP_WS || (isLocal ? 'ws://127.0.0.1:8765' : null);
   if (!wsUrl) return;
 
   let socket = null;

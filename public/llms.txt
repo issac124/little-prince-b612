@@ -1,0 +1,22 @@
+# The Little Prince · B-612 Miniature 3D World (小王子 B612 星球微縮世界)
+
+> An interactive 3D miniature universe of Antoine de Saint-Exupéry's *The Little Prince* built with Blender 5.3 + Three.js, featuring all 9 story planets, 32 clickable 3D lore objects, trilingual UI (中文 / English / Français), a 10-question quiz, postcard camera, and full MCP / WebMCP AI agent control.
+
+## Live URLs
+- 3D World (GitHub Pages): https://issac124.github.io/little-prince-b612/
+- Source Repository: https://github.com/issac124/little-prince-b612
+- Remote MCP Endpoint (Cloudflare Workers): Configure via `cloudflare-mcp/` (`POST /mcp` Streamable HTTP JSON-RPC 2.0)
+
+## Controlling the Little Prince (In-Browser Agent API)
+Any browser-capable AI agent visiting this page can control the Little Prince directly via W3C WebMCP (`navigator.modelContext`) or `await window.__LP_MCP__.call(action, params)`:
+
+- `get_world_state` `{}` — Current planet, Prince coordinates, language, counters, clickable objects
+- `list_planets` `{}` — List all 9 planets with visit counts
+- `jump_to_planet` `{ "planet": "b612" | "king" | "vain" | "tippler" | "businessman" | "lamplighter" | "geographer" | "earth" | "roses5000" }`
+- `walk_prince` `{ "direction": "north" | "south" | "east" | "west", "steps": 4 }`
+- `hop_prince` `{}`
+- `inspect_object` `{ "objectKey": "b612_rose" | "earth_fox" | "roses_sea" | "lamp_post" | "king_crown" | ... }`
+- `trigger_planet_action` `{}`
+- `set_camera_view` `{ "overview": true | false, "azimuthDeg": 45, "elevationDeg": 25, "distance": 9 }`
+- `set_language` `{ "lang": "zh" | "en" | "fr" }`
+- `take_photo` `{ "postcard": true }` — Returns base64 PNG of the live 3D scene

@@ -1,0 +1,12 @@
+name = "little-prince-b612-mcp"
+main = "src/worker.js"
+compatibility_date = "2025-03-01"
+
+[durable_objects]
+bindings = [
+  { name = "WORLD_ROOM", class_name = "LittlePrinceRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LittlePrinceRoom"]
