@@ -6,6 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PLANETS, UI_TEXT } from './planets.js';
+import { INTRO_CONTENT } from './introData.js';
 import { musicBox } from './audio.js';
 
 // ---------------------------------------------------------------------------
@@ -27,7 +28,20 @@ const quoteFr = document.getElementById('quote-fr');
 const storyNote = document.getElementById('story-note');
 const controlsHint = document.getElementById('controls-hint');
 
+const btnGuide = document.getElementById('btn-guide');
+const btnGuideLabel = document.getElementById('btn-guide-label');
 const btnOverview = document.getElementById('btn-overview');
+
+const introOverlay = document.getElementById('intro-overlay');
+const introEyebrow = document.getElementById('intro-eyebrow');
+const introHeading = document.getElementById('intro-heading');
+const introPreface = document.getElementById('intro-preface');
+const introCards = document.getElementById('intro-cards');
+const introEpilogue = document.getElementById('intro-epilogue');
+const introEnterTop = document.getElementById('intro-enter-top');
+const introEnterBottom = document.getElementById('intro-enter-bottom');
+const introLangBtn = document.getElementById('intro-lang-btn');
+const introLangLabel = document.getElementById('intro-lang-label');
 const btnOverviewLabel = document.getElementById('btn-overview-label');
 const btnSpecial = document.getElementById('btn-special');
 const btnSpecialLabel = document.getElementById('btn-special-label');
@@ -789,11 +803,75 @@ function selectPlanetUI(idx) {
   });
 }
 
+function isIntroOpen() {
+  return introOverlay && !introOverlay.classList.contains('hidden-intro');
+}
+
+function closeIntro(targetPlanetIdx = null) {
+  if (!introOverlay) return;
+  introOverlay.classList.add('hidden-intro');
+  if (typeof targetPlanetIdx === 'number') {
+    jumpToPlanet(targetPlanetIdx);
+  }
+}
+
+function openIntro() {
+  if (!introOverlay) return;
+  introOverlay.scrollTop = 0;
+  introOverlay.classList.remove('hidden-intro');
+}
+
+function renderIntroGuide() {
+  if (!introCards) return;
+  const content = INTRO_CONTENT[currentLang];
+  introEyebrow.textContent = content.eyebrow;
+  introHeading.textContent = content.heading;
+  introPreface.textContent = content.preface;
+  introEpilogue.textContent = content.epilogue;
+  introEnterTop.textContent = content.enterBtn;
+  introEnterBottom.textContent = content.enterBottomBtn;
+  introLangLabel.textContent = T().langBtn;
+
+  introCards.innerHTML = '';
+  content.planets.forEach((item) => {
+    const pData = PLANETS[item.planetIndex];
+    const card = document.createElement('article');
+    card.className = 'intro-card';
+    card.style.setProperty('--orb-color', pData.orbColor);
+    card.style.setProperty('--orb-light', pData.orbLight);
+    card.style.setProperty('--orb-glow', pData.orbGlow);
+
+    const quotesHtml = item.quotes
+      .map((q) => `<blockquote class="intro-quote-item">${q}</blockquote>`)
+      .join('');
+
+    card.innerHTML = `
+      <div class="intro-card-head">
+        <span class="intro-orb">✦</span>
+        <h2 class="intro-card-title">${item.title}</h2>
+      </div>
+      <p class="intro-card-lead">${item.lead}</p>
+      <div class="intro-section-label">${content.highlightsLabel}</div>
+      <p class="intro-card-highlights">${item.highlights}</p>
+      <div class="intro-section-label">${content.quotesLabel}</div>
+      <div class="intro-quotes">${quotesHtml}</div>
+      <button class="intro-visit-btn" type="button">${content.visitPlanetBtn}</button>
+    `;
+
+    card.querySelector('.intro-visit-btn').addEventListener('click', () => {
+      closeIntro(item.planetIndex);
+    });
+    introCards.appendChild(card);
+  });
+}
+
 function applyLanguage() {
   const t = T();
   document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-Hant';
   document.title = t.pageTitle;
   if (loadingTitle) loadingTitle.textContent = t.loadingTitle;
+  if (btnGuideLabel) btnGuideLabel.textContent = t.guideBtn;
+  if (btnGuide) btnGuide.title = t.guideTitle;
   btnOverviewLabel.textContent = t.overviewBtn;
   btnOverview.title = t.overviewTitle;
   btnSpecial.title = t.specialTitle;
@@ -814,6 +892,7 @@ function applyLanguage() {
     if (nameEl) nameEl.textContent = pt.name;
   });
 
+  renderIntroGuide();
   selectPlanetUI(currentPlanetIndex);
 }
 
@@ -950,12 +1029,24 @@ btnQuote.addEventListener('click', () => {
 });
 
 btnLang.addEventListener('click', toggleLanguage);
+if (btnGuide) btnGuide.addEventListener('click', openIntro);
+if (introLangBtn) introLangBtn.addEventListener('click', toggleLanguage);
+if (introEnterTop) introEnterTop.addEventListener('click', () => closeIntro());
+if (introEnterBottom) introEnterBottom.addEventListener('click', () => closeIntro(0));
 
 // ---------------------------------------------------------------------------
-// Keyboard Controls (WASD / Arrows walk, Space hop, 1-9 jump planet, O overview, L lang)
+// Keyboard Controls (WASD / Arrows walk, Space hop, 1-9 jump planet, O overview, L lang, G guide)
 // ---------------------------------------------------------------------------
 const keys = {};
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyL') {
+    toggleLanguage();
+    return;
+  }
+  if (isIntroOpen()) {
+    if (e.code === 'Escape') closeIntro();
+    return;
+  }
   keys[e.code] = true;
   if (e.code === 'Space' && !flight.active && princeState.hopY <= 0.001) {
     e.preventDefault();
@@ -968,7 +1059,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyO') toggleOverview();
   if (e.code === 'KeyM') btnMusic.click();
   if (e.code === 'KeyE') btnSpecial.click();
-  if (e.code === 'KeyL') toggleLanguage();
+  if (e.code === 'KeyG') openIntro();
 });
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;

@@ -22,6 +22,37 @@
     </div>
   </div>
 
+  <!-- Opening Storybook Intro Page -->
+  <section id="intro-overlay" class="intro-overlay" aria-label="星球故事導讀">
+    <div class="intro-topbar">
+      <div class="intro-topbar-left">
+        <span class="intro-star">✦</span>
+        <span id="intro-eyebrow">LE PETIT PRINCE · 星際旅程導讀</span>
+      </div>
+      <div class="intro-topbar-right">
+        <button id="intro-lang-btn" class="pill-btn" title="Switch Language (L)">
+          <span class="icon">🌐</span>
+          <span class="label" id="intro-lang-label">EN</span>
+        </button>
+        <button id="intro-enter-top" class="cta-btn">✦ 啟程進入 B-612 微縮世界</button>
+      </div>
+    </div>
+
+    <div class="intro-container">
+      <header class="intro-hero">
+        <h1 id="intro-heading">《小王子》的星際微縮世界</h1>
+        <p id="intro-preface" class="intro-preface"></p>
+      </header>
+
+      <div id="intro-cards" class="intro-cards"></div>
+
+      <footer class="intro-footer">
+        <p id="intro-epilogue" class="intro-epilogue"></p>
+        <button id="intro-enter-bottom" class="cta-btn cta-large">✦ 踏上 B-612 開始星際旅程</button>
+      </footer>
+    </div>
+  </section>
+
   <!-- Hover Tooltip for 3D Planets -->
   <div id="planet-tooltip" class="hidden"></div>
 
@@ -34,6 +65,10 @@
     </div>
 
     <div class="hud-actions">
+      <button id="btn-guide" class="pill-btn" title="打開星球故事導讀 (G)">
+        <span class="icon">📖</span>
+        <span class="label" id="btn-guide-label">星球導讀</span>
+      </button>
       <button id="btn-overview" class="pill-btn" title="切換星海全景視角 (O)">
         <span class="icon">✦</span>
         <span class="label" id="btn-overview-label">星海全景</span>

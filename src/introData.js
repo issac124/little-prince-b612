@@ -1,0 +1,241 @@
+/**
+ * Curated Opening Storybook Guide for The Little Prince's Planets (Bilingual: 中文 / English)
+ */
+export const INTRO_CONTENT = {
+  zh: {
+    eyebrow: 'LE PETIT PRINCE · 星際旅程導讀',
+    heading: '《小王子》的星際微縮世界',
+    preface:
+      '《小王子》（Le Petit Prince）之所以迷人，是因為小王子離開 B-612 星球後，走訪的六個小行星就像六面哈哈鏡，每一面都照出大人世界裡某一種荒謬、孤獨或執著。以下整理每個星球的精采內容與代表語錄，包括小王子最初的家、最終抵達的地球與五千朵玫瑰花園：',
+    enterBtn: '✦ 啟程進入 B-612 微縮世界',
+    enterBottomBtn: '✦ 踏上 B-612 開始星際旅程',
+    visitPlanetBtn: '飛往此星球 →',
+    highlightsLabel: '精華內容',
+    quotesLabel: '經典語錄',
+    epilogue:
+      '這幾顆星球像是一組精準的人生隱喻：前面的星球教我們「不要成為什麼樣的大人」，而地球上的狐狸與玫瑰，則教我們「為什麼值得去愛與承擔」。',
+    planets: [
+      {
+        planetIndex: 0,
+        badge: 'B-612',
+        title: '小行星 B-612（小王子的家）',
+        lead: '這裡有兩座活火山、一座死火山，以及那朵驕傲又口是心非的玫瑰。故事的核心「馴服」與「責任」的伏筆，都在這裡種下。',
+        highlights:
+          '小王子每天清通火山、拔除猴麵包樹的幼苗，並細心照顧玫瑰。雖然他最後因為不懂得如何愛她而離開，但這段相處卻成了他整趟旅程的座標。',
+        quotes: [
+          '「也許她只是一朵普通的玫瑰，但因為你為她花費了時間，她才變得如此重要。」（後於地球由狐狸點破）',
+          '「如果不去愛，那又怎麼會受傷呢？」',
+        ],
+      },
+      {
+        planetIndex: 1,
+        badge: '325',
+        title: '1. 國王的星球（小行星 325）',
+        lead: '這裡只有一位穿著紫紅色長袍、卻連一件多餘的臣民都沒有的國王。',
+        highlights:
+          '國王自稱統治整個宇宙，但他其實非常「合理」——他只會下達別人本來就會做的命令（例如命令太陽在日落時落下）。這諷刺了許多對權力有執念的人，往往只是沉溺於「發號施令」的幻覺。',
+        quotes: [
+          '「每個人都應該做他能做到的事。權威首先建立在理性的基礎上。」',
+          '「審判自己比審判別人難多了。如果你能正確地審判自己，那你就是個真正的智者。」',
+        ],
+      },
+      {
+        planetIndex: 2,
+        badge: '326',
+        title: '2. 愛慕虛榮者的星球（小行星 326）',
+        lead: '這裡住著一個永遠戴著帽子、等待別人為他鼓掌的人。',
+        highlights:
+          '只要小王子拍手，他就會脫帽致意；但一旦小王子停止，這場獨角戲就陷入死寂。小王子問他「崇拜是什麼意思」，才發現這人只想聽見讚美，對真正的連結毫無興趣。',
+        quotes: [
+          '「對愛慕虛榮的人來說，所有其他人都是崇拜者。」',
+          '「愛慕虛榮的人什麼也聽不見，除了讚美聲。」',
+        ],
+      },
+      {
+        planetIndex: 3,
+        badge: '327',
+        title: '3. 酒鬼的星球（小行星 327）',
+        lead: '這是一場極短卻令人窒息的對話，整個星球只擺滿了空酒瓶和滿酒瓶。',
+        highlights:
+          '小王子問酒鬼為什麼喝酒，酒鬼回答「為了忘記」；問他忘記什麼，他回答「忘記我的羞愧」；再問他羞愧什麼，他回答「羞愧我喝酒」。這完美描繪了人們如何被自己製造的惡性循環困住。',
+        quotes: ['「我喝酒是為了忘記我的羞愧——羞愧我喝酒。」'],
+      },
+      {
+        planetIndex: 4,
+        badge: '328',
+        title: '4. 商人的星球（小行星 328）',
+        lead: '這位商人忙得連抬頭看小王子的時間都沒有，只是不斷重複著加法計算。',
+        highlights:
+          '他聲稱自己「擁有」天上所有的星星，理由是沒有人比他先想到這件事，只要把數字寫在紙上、鎖進銀行抽屜，星星就是他的了。小王子則犀利地指出：你擁有星星，但你對星星毫無益處，不像我會替我的玫瑰澆水、替我的火山通煙囪。',
+        quotes: [
+          '「我把星星的數目寫在一張小紙片上，然後把這張紙片鎖進抽屜裡。」',
+          '「大人們真是太奇怪了。」',
+        ],
+      },
+      {
+        planetIndex: 5,
+        badge: '329',
+        title: '5. 點燈人的星球（小行星 329）',
+        lead: '這是小王子在離開地球前，唯一一個覺得「可以和他做朋友」的大人。',
+        highlights:
+          '因為這顆星球越轉越快，現在每一分鐘就晝夜交替一次，點燈人一秒鐘都不能休息，只能不斷地點燈、熄燈。雖然他顯得有些可笑，但小王子卻敬佩他——因為在這個只顧著自己的宇宙裡，唯有他是為了「別人（工作與規矩）」而不是只為了自己而忙碌。',
+        quotes: ['「唯有這個人沒有顯得可笑。也許是因為他關心的不是他自己。」'],
+      },
+      {
+        planetIndex: 6,
+        badge: '330',
+        title: '6. 地理學家的星球（小行星 330）',
+        lead: '這位老人坐在巨大的書桌前，卻從未離開過他的辦公室。',
+        highlights:
+          '他需要探險家來告訴他哪裡有海洋、山脈和城市，但自己絕不親自去確認。更重要的是，當小王子提到自己的玫瑰時，地理學家說他不記錄花朵，因為花是「轉瞬即逝的」（會消失的東西）。這讓小王子第一次意識到，自己把脆弱的玫瑰獨自留在了星球上。',
+        quotes: [
+          '「地理書是所有書中最珍貴的，它們永遠不會過時。一座山很少改變位置，一片海很少乾涸。」',
+          '「我們不記錄花朵，因為它們是轉瞬即逝的。」',
+        ],
+      },
+      {
+        planetIndex: 7,
+        badge: '地球',
+        title: '7. 地球（故事的高潮與核心）',
+        lead: '小王子在地理學家的建議下，來到了最後一站——地球。',
+        highlights:
+          '在這裡，他先是在沙漠遇見了蛇（點出孤獨的本質）；接著走進一座玫瑰園，發現自己的玫瑰並不是宇宙中唯一的一朵而傷心落淚；最後遇見了狐狸，明白了「馴服」與「建立聯繫」的真正意義。也是在這裡，他與飛行員（作者）成為了朋友。',
+        quotes: [
+          '「真正重要的東西，用眼睛是看不見的，必須用心才能感受。」（狐狸）',
+          '「對我來說，你現在只是一個小男孩，跟其他十萬個小男孩沒有任何區別……但如果你馴服了我，我們就會彼此需要。」（狐狸）',
+          '「沙漠之所以美麗，是因為它在某個地方藏著一口水井。」（小王子）',
+        ],
+      },
+      {
+        planetIndex: 8,
+        badge: '5000 玫瑰',
+        title: '8. 五千朵玫瑰星球（玫瑰花園的頓悟）',
+        lead: '一座盛放著五千朵一模一樣玫瑰的奇幻花園，曾讓小王子傷心落淚，卻也讓他徹底懂得愛與唯一的意義。',
+        highlights:
+          '看見五千朵玫瑰同時綻放，小王子一度以為自己並不富有；直到被狐狸點醒後重返玫瑰園，他才微笑著說出：正因為只有 B-612 那一朵玫瑰被他澆灌、守護並傾聽過，她才成為宇宙中無可取代的唯一。',
+        quotes: [
+          '「你們很美，但你們是空洞的。沒有人會為你們去死。我那一朵玫瑰，單是她一朵，就比你們全部加起來都重要得多。」',
+        ],
+      },
+    ],
+  },
+  en: {
+    eyebrow: 'LE PETIT PRINCE · INTERSTELLAR GUIDE',
+    heading: 'The Little Prince · Journey Across the Planets',
+    preface:
+      'What makes The Little Prince timeless is that the six asteroids he visits after leaving Asteroid B-612 act like six mirrors, each reflecting a different absurdity, loneliness, or obsession of the grown-up world. Explore the highlights and iconic quotes of every planet—from his tiny home to Earth and the Garden of 5,000 Roses:',
+    enterBtn: '✦ Enter the 3D World of B-612',
+    enterBottomBtn: '✦ Begin Journey on Asteroid B-612',
+    visitPlanetBtn: 'Fly to Planet →',
+    highlightsLabel: 'Story Highlights',
+    quotesLabel: 'Iconic Quotes',
+    epilogue:
+      'Together these planets form a quiet compass for life: the earlier asteroids show us what kind of grown-up not to become, while the Fox and the Rose on Earth teach us why love and responsibility are worth everything.',
+    planets: [
+      {
+        planetIndex: 0,
+        badge: 'B-612',
+        title: 'Asteroid B-612 (The Little Prince’s Home)',
+        lead: 'Home to two active volcanoes, one extinct volcano, and one proud yet tender rose—where the seeds of “taming” and responsibility are first planted.',
+        highlights:
+          'Every day the Little Prince sweeps out his volcanoes, pulls up baobab shoots, and tends to his rose. Though he leaves because he is too young to know how to love her, their time together becomes the compass of his entire voyage.',
+        quotes: [
+          '“It is the time you have wasted for your rose that makes your rose so important.” (Revealed later by the Fox)',
+          '“If one does not love, how could one ever be hurt?”',
+        ],
+      },
+      {
+        planetIndex: 1,
+        badge: '325',
+        title: '1. The King’s Planet (Asteroid 325)',
+        lead: 'Inhabited solely by a monarch wrapped in a vast crimson-and-ermine robe, with not a single subject to rule.',
+        highlights:
+          'Claiming dominion over the entire universe, the King is strangely “reasonable”—he only issues orders that will happen anyway, like commanding the sun to set at twilight. A gentle satire of those intoxicated by the illusion of authority.',
+        quotes: [
+          '“One must require from each one the duty which each one can perform. Accepted authority rests first of all on reason.”',
+          '“It is much more difficult to judge oneself than to judge others. If you succeed in judging yourself rightly, then you are indeed a man of true wisdom.”',
+        ],
+      },
+      {
+        planetIndex: 2,
+        badge: '326',
+        title: '2. The Vain Man’s Planet (Asteroid 326)',
+        lead: 'Here lives a man wearing a dapper hat, eternally waiting for someone to applaud him.',
+        highlights:
+          'Whenever the Little Prince claps, the man lifts his hat in a grand salute; the moment the applause stops, silence falls. Asking what “admire” means, the Prince realizes this man hears only praise and cares nothing for genuine connection.',
+        quotes: [
+          '“To conceited men, all other men are admirers.”',
+          '“Conceited people never hear anything but praise.”',
+        ],
+      },
+      {
+        planetIndex: 3,
+        badge: '327',
+        title: '3. The Tippler’s Planet (Asteroid 327)',
+        lead: 'A brief, heartbreaking conversation on a quiet asteroid covered in empty and full bottles.',
+        highlights:
+          'Asked why he drinks, the Tippler answers “to forget.” Forget what? “To forget that I am ashamed.” Ashamed of what? “Ashamed of drinking!” A stark portrait of how people trap themselves inside self-made circles.',
+        quotes: ['“I drink so that I may forget that I am ashamed—ashamed of drinking.”'],
+      },
+      {
+        planetIndex: 4,
+        badge: '328',
+        title: '4. The Businessman’s Planet (Asteroid 328)',
+        lead: 'Too busy to even raise his head, he endlessly adds up numbers in his ledgers.',
+        highlights:
+          'He claims to “own” all the stars merely because no one thought of it before, writing their count on paper and locking it in a bank drawer. The Little Prince replies sharply: you are of no use to the stars, whereas I water my rose and clean my volcanoes.',
+        quotes: [
+          '“I write the number of my stars on a little paper. And then I put this paper in a drawer and lock it with a key.”',
+          '“The grown-ups are certainly altogether extraordinary.”',
+        ],
+      },
+      {
+        planetIndex: 5,
+        badge: '329',
+        title: '5. The Lamplighter’s Planet (Asteroid 329)',
+        lead: 'The only grown-up before Earth whom the Little Prince felt he could truly befriend.',
+        highlights:
+          'As his tiny planet spins faster, day and night turn every single minute, leaving him not a second of rest as he lights and extinguishes his lamp. Yet the Prince admires him—because in a self-absorbed cosmos, he alone thinks of something other than himself.',
+        quotes: [
+          '“That man is the only one of them all whom I could have made my friend. Perhaps because he is thinking of something else besides himself.”',
+        ],
+      },
+      {
+        planetIndex: 6,
+        badge: '330',
+        title: '6. The Geographer’s Planet (Asteroid 330)',
+        lead: 'An elderly scholar seated before colossal atlases who has never once left his desk.',
+        highlights:
+          'He relies on explorers to report oceans and mountains yet refuses to record flowers because they are “ephemeral”—in danger of speedy disappearance. For the first time, the Little Prince realizes he left his fragile rose all alone.',
+        quotes: [
+          '“Geographies are the books which, of all books, are most concerned with matters of consequence. They never become old-fashioned.”',
+          '“We do not record flowers, because they are ephemeral.”',
+        ],
+      },
+      {
+        planetIndex: 7,
+        badge: 'Earth',
+        title: '7. Earth (The Heart & Climax of the Story)',
+        lead: 'On the Geographer’s advice, the Little Prince arrives at his final destination—Earth.',
+        highlights:
+          'In the Sahara Desert he meets the Snake, weeps upon seeing a garden of roses, learns the secret of “taming” and belonging from the Fox, and forms an unforgettable bond with the stranded Pilot.',
+        quotes: [
+          '“It is only with the heart that one can see rightly; what is essential is invisible to the eye.” (The Fox)',
+          '“To me, you are still nothing more than a little boy just like a hundred thousand other little boys… But if you tame me, then we shall need each other.” (The Fox)',
+          '“What makes the desert beautiful is that somewhere it hides a well.” (The Little Prince)',
+        ],
+      },
+      {
+        planetIndex: 8,
+        badge: '5,000 Roses',
+        title: '8. Planet of 5,000 Roses (The Garden Revelation)',
+        lead: 'A breathtaking garden of five thousand identical roses that first broke his heart—and then revealed the true meaning of uniqueness.',
+        highlights:
+          'Seeing five thousand blooming roses made him feel poor at first; returning after meeting the Fox, he understood that because he watered, sheltered, and listened to his single rose on B-612, she alone is irreplaceable in all the universe.',
+        quotes: [
+          '“You are beautiful, but you are empty. One could not die for you. She alone is more important than all the hundreds of you other roses.”',
+        ],
+      },
+    ],
+  },
+};
