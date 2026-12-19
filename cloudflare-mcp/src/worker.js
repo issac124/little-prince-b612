@@ -313,7 +313,19 @@ export class LittlePrinceRoom {
         room TEXT DEFAULT 'global-b612',
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS room_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT
+      );
     `);
+    try {
+      const savedAgent = this.sql.exec(`SELECT value FROM room_meta WHERE key = 'lastAgent'`).toArray();
+      if (savedAgent.length > 0 && savedAgent[0].value) {
+        this.world.lastAgent = savedAgent[0].value;
+      }
+    } catch {
+      // ignore
+    }
     try {
       this.sql.exec(`ALTER TABLE quiz_scores ADD COLUMN room TEXT DEFAULT 'global-b612'`);
     } catch {
@@ -323,6 +335,17 @@ export class LittlePrinceRoom {
       this.sql.exec(`ALTER TABLE photos ADD COLUMN mime_type TEXT DEFAULT 'image/png'`);
     } catch {
       // column already exists
+    }
+  }
+
+  setLastAgent(name) {
+    const clean = String(name || '').trim().slice(0, 48);
+    if (!clean) return;
+    this.world.lastAgent = clean;
+    try {
+      this.sql.exec(`INSERT OR REPLACE INTO room_meta (key, value) VALUES ('lastAgent', ?)`, clean);
+    } catch {
+      // ignore
     }
   }
 
@@ -557,6 +580,50 @@ export class LittlePrinceRoom {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    // Self-describing MCP Discovery Manifest: GET /.well-known/mcp.json
+    if (url.pathname === '/.well-known/mcp.json' && request.method === 'GET') {
+      return jsonResponse({
+        schemaVersion: '1.0',
+        name: 'little-prince-b612-mcp',
+        version: '2.1.0',
+        description: 'Control The Little Prince across all 9 3D miniature planets, inspect 32 story objects, take shareable starry postcards, and compete on the 10-Question Planet Quiz!',
+        homepage: 'https://issac124.github.io/little-prince-b612/',
+        transport: {
+          type: 'streamable-http',
+          url: `${url.origin}/mcp`,
+        },
+        rooms: {
+          default: 'global-b612',
+          customRoomHint: 'Append ?room=<yourRoomName> to both the MCP URL and the 3D world URL for private isolated sessions.',
+        },
+        tools: MCP_TOOLS.map((t) => t.name),
+      });
+    }
+
+    // Self-describing AI Agent Guide: GET /llms.txt
+    if (url.pathname === '/llms.txt' && request.method === 'GET') {
+      const llmsTxt = `# The Little Prince · B-612 Remote MCP Server
+
+> 24/7 Cloudflare Workers + Durable Objects Remote MCP server for The Little Prince 3D Miniature World.
+
+## Live URLs
+- 3D World (GitHub Pages): https://issac124.github.io/little-prince-b612/
+- Remote MCP Endpoint (Streamable HTTP JSON-RPC 2.0): ${url.origin}/mcp
+- MCP Discovery Manifest: ${url.origin}/.well-known/mcp.json
+- Hall of Fame Leaderboard: ${url.origin}/leaderboard
+
+## Private Rooms
+Append ?room=<yourName> to both the MCP URL and the 3D page URL for isolated sessions.
+
+## Tools (${MCP_TOOLS.length} Tools)
+${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
+`;
+      return new Response(llmsTxt, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS_HEADERS },
+      });
+    }
+
     // Status & Discovery JSON
     if (url.pathname === '/' && request.method === 'GET') {
       return jsonResponse({
@@ -713,7 +780,7 @@ export class LittlePrinceRoom {
   }
 
   async executeTool(name, args = {}, origin = '') {
-    if (args.agentName) this.world.lastAgent = args.agentName;
+    if (args.agentName) this.setLastAgent(args.agentName);
 
     // --- 10-Question Planet Quiz Tools (Handled directly on Cloudflare Edge 24/7!) ---
     if (name === 'get_quiz') {
@@ -934,8 +1001,8 @@ export class LittlePrinceRoom {
 
     try {
       if (method === 'initialize') {
-        if (params.clientInfo && params.clientInfo.name && !this.world.lastAgent) {
-          this.world.lastAgent = params.clientInfo.name;
+        if (params.clientInfo && params.clientInfo.name) {
+          this.setLastAgent(params.clientInfo.name);
         }
         return jsonResponse(
           {
