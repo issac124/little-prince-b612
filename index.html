@@ -72,15 +72,28 @@
       <!-- AI Agent Invite Tip Box -->
       <section class="agent-invite-box" aria-label="AI Agent 連線教學">
         <div class="agent-invite-badge" id="agent-invite-badge">🤖 歡迎派你嘅 AI Agent 入來玩！</div>
-        <h2 class="agent-invite-title" id="agent-invite-title">點樣叫你個 AI Agent 入來做十問挑戰兼影明信片打咭？</h2>
-        <p class="agent-invite-steps" id="agent-invite-steps"></p>
+        <h2 class="agent-invite-title" id="agent-invite-title">兩步叫你個 AI Agent 入來做十問挑戰兼影明信片打咭</h2>
+        <div class="agent-invite-chips" id="agent-invite-chips"></div>
+
+        <div class="agent-step-label" id="agent-step1-label">Step 1 · 接線（加入 Remote MCP URL）</div>
         <div class="agent-invite-code">
           <code id="agent-mcp-url">https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp</code>
           <button id="btn-copy-mcp-url" class="pill-btn pill-compact" type="button">📋 複製 MCP URL</button>
         </div>
+        <p class="agent-step-hint" id="agent-step1-hint"></p>
+
+        <details class="agent-clients-details">
+          <summary id="agent-clients-summary">▸ 各 AI Client 設定步驟</summary>
+          <div class="agent-clients-body" id="agent-clients-body"></div>
+        </details>
+
+        <div class="agent-step-label" id="agent-step2-label">Step 2 · 開燈（複製指令貼俾你個 Agent）</div>
         <div class="agent-invite-prompt-wrap">
           <p class="agent-invite-prompt" id="agent-invite-prompt"></p>
-          <button id="btn-copy-agent-prompt" class="cta-btn pill-compact" type="button">📋 複製 AI 指令</button>
+          <div class="agent-prompt-btns">
+            <button id="btn-copy-agent-prompt" class="pill-btn pill-compact" type="button">📋 複製 AI 指令</button>
+            <button id="btn-copy-both" class="cta-btn pill-compact" type="button">⚡ 一鍵複製：URL + 指令</button>
+          </div>
         </div>
       </section>
 

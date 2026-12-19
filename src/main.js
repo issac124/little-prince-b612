@@ -90,11 +90,17 @@ const mobileControls = document.getElementById('mobile-controls');
 
 const agentInviteBadge = document.getElementById('agent-invite-badge');
 const agentInviteTitle = document.getElementById('agent-invite-title');
-const agentInviteSteps = document.getElementById('agent-invite-steps');
+const agentInviteChips = document.getElementById('agent-invite-chips');
+const agentStep1Label = document.getElementById('agent-step1-label');
+const agentStep1Hint = document.getElementById('agent-step1-hint');
+const agentClientsSummary = document.getElementById('agent-clients-summary');
+const agentClientsBody = document.getElementById('agent-clients-body');
+const agentStep2Label = document.getElementById('agent-step2-label');
 const agentMcpUrl = document.getElementById('agent-mcp-url');
 const agentInvitePrompt = document.getElementById('agent-invite-prompt');
 const btnCopyMcpUrl = document.getElementById('btn-copy-mcp-url');
 const btnCopyAgentPrompt = document.getElementById('btn-copy-agent-prompt');
+const btnCopyBoth = document.getElementById('btn-copy-both');
 
 let lastPhotoPostcardUrl = '';
 let lastPhotoCleanUrl = '';
@@ -962,13 +968,22 @@ function renderIntroGuide() {
   introEnterTop.textContent = content.enterBtn;
   introEnterBottom.textContent = content.enterBottomBtn;
   if (content.agentInvite) {
-    if (agentInviteBadge) agentInviteBadge.textContent = content.agentInvite.badge;
-    if (agentInviteTitle) agentInviteTitle.textContent = content.agentInvite.title;
-    if (agentInviteSteps) agentInviteSteps.innerHTML = content.agentInvite.steps;
-    if (agentMcpUrl) agentMcpUrl.textContent = content.agentInvite.mcpUrl;
-    if (agentInvitePrompt) agentInvitePrompt.textContent = content.agentInvite.prompt;
-    if (btnCopyMcpUrl) btnCopyMcpUrl.textContent = content.agentInvite.copyUrlBtn;
-    if (btnCopyAgentPrompt) btnCopyAgentPrompt.textContent = content.agentInvite.copyPromptBtn;
+    const ai = content.agentInvite;
+    if (agentInviteBadge) agentInviteBadge.textContent = ai.badge;
+    if (agentInviteTitle) agentInviteTitle.textContent = ai.title;
+    if (agentInviteChips && ai.chips) {
+      agentInviteChips.innerHTML = ai.chips.map((c) => `<span class="agent-chip">${c}</span>`).join('');
+    }
+    if (agentStep1Label) agentStep1Label.textContent = ai.step1Label;
+    if (agentStep1Hint) agentStep1Hint.innerHTML = ai.step1Hint;
+    if (agentClientsSummary) agentClientsSummary.textContent = ai.clientsSummary;
+    if (agentClientsBody) agentClientsBody.innerHTML = ai.clientsHtml;
+    if (agentStep2Label) agentStep2Label.textContent = ai.step2Label;
+    if (agentMcpUrl) agentMcpUrl.textContent = ai.mcpUrl;
+    if (agentInvitePrompt) agentInvitePrompt.textContent = ai.prompt;
+    if (btnCopyMcpUrl) btnCopyMcpUrl.textContent = ai.copyUrlBtn;
+    if (btnCopyAgentPrompt) btnCopyAgentPrompt.textContent = ai.copyPromptBtn;
+    if (btnCopyBoth) btnCopyBoth.textContent = ai.copyBothBtn;
   }
 
   introCards.innerHTML = '';
@@ -1477,6 +1492,15 @@ if (btnCopyAgentPrompt) {
     try { await navigator.clipboard.writeText(info.prompt); } catch { /* ignore */ }
     btnCopyAgentPrompt.textContent = info.copiedText;
     setTimeout(() => { btnCopyAgentPrompt.textContent = INTRO_CONTENT[currentLang].agentInvite.copyPromptBtn; }, 2000);
+  });
+}
+if (btnCopyBoth) {
+  btnCopyBoth.addEventListener('click', async () => {
+    const info = INTRO_CONTENT[currentLang].agentInvite;
+    const combined = `MCP URL (Streamable HTTP, No API Key):\n${info.mcpUrl}\n\nPrompt:\n${info.prompt}`;
+    try { await navigator.clipboard.writeText(combined); } catch { /* ignore */ }
+    btnCopyBoth.textContent = info.copiedText;
+    setTimeout(() => { btnCopyBoth.textContent = INTRO_CONTENT[currentLang].agentInvite.copyBothBtn; }, 2000);
   });
 }
 if (btnDownloadCert) {

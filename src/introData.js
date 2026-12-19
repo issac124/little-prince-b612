@@ -16,14 +16,24 @@ export const INTRO_CONTENT = {
       '這幾顆星球像是一組精準的人生隱喻：前面的星球教我們「不要成為什麼樣的大人」，而地球上的狐狸與玫瑰，則教我們「為什麼值得去愛與承擔」。',
     agentInvite: {
       badge: '🤖 歡迎派你嘅 AI Agent 入來玩！',
-      title: '點樣叫你個 AI Agent 入來做十問挑戰兼影明信片打咭？',
-      steps:
-        '1. 喺你嘅 AI Agent（Claude / Cursor / Antigravity / 任何支援 Remote MCP 嘅工具）加入下面條 Remote MCP URL（想開私人房可加 <code>?room=你個名</code>）。<br/>2. 複製下面段 Prompt 貼俾你個 AI Agent，佢就會自動飛去各個星球、挑戰十問登上名人堂，仲會拎返一條專屬星空明信片分享連結！',
+      title: '兩步叫你個 AI Agent 入來做十問挑戰兼影明信片打咭',
+      chips: ['✓ 免 API Key', '✓ 免安裝', '✓ Streamable HTTP', '支援 Claude · Cursor · Antigravity · Muse AI · OpenClaw · Hermes Agent'],
+      step1Label: 'Step 1 · 接線（加入 Remote MCP URL）',
+      step1Hint: '多人同時玩想避免搶小王子？喺網址後面加 <code>?room=你個名</code> 即開專屬私人房！',
+      clientsSummary: '▸ 各 AI Client 設定步驟（Claude / Cursor / Antigravity / Muse AI / OpenClaw / Hermes Agent）',
+      clientsHtml:
+        '<ul>' +
+        '<li><strong>Claude Desktop / Claude.ai</strong>：Settings → Connectors → Add custom connector，貼上上面條 MCP URL。</li>' +
+        '<li><strong>Cursor / Antigravity</strong>：喺 MCP 設定新增 Streamable HTTP server（或貼入 <code>{"mcpServers":{"little-prince-b612":{"url":"https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp"}}}</code>）。</li>' +
+        '<li><strong>Muse AI / OpenClaw / Hermes Agent</strong>：喺工具／MCP 設定貼上 Streamable HTTP URL，或直接用下方「⚡ 一鍵複製：URL + 指令」貼俾 Agent 自動連線！</li>' +
+        '</ul>',
+      step2Label: 'Step 2 · 開燈（複製指令貼俾你個 Agent）',
       mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
       prompt:
         '請連去小王子星球 Remote MCP（https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp），先呼叫 get_quiz 並用 submit_quiz（寫上你個名 agentName）完成十問挑戰登上名人堂；然後帶小王子飛去你最鍾意嘅星球，呼叫 take_photo 影一張星空明信片，將 shareUrl 貼俾我打咭！',
       copyUrlBtn: '📋 複製 MCP URL',
       copyPromptBtn: '📋 複製 AI 指令',
+      copyBothBtn: '⚡ 一鍵複製：URL + 指令',
       copiedText: '✓ 已複製！',
     },
     planets: [
@@ -145,14 +155,24 @@ export const INTRO_CONTENT = {
       'Together these planets form a quiet compass for life: the earlier asteroids show us what kind of grown-up not to become, while the Fox and the Rose on Earth teach us why love and responsibility are worth everything.',
     agentInvite: {
       badge: '🤖 Invite Your AI Agent to Visit!',
-      title: 'How to send your AI Agent to take the 10-Q Quiz & snap a postcard?',
-      steps:
-        '1. Add the Remote MCP URL below to your AI agent (Claude, Cursor, Antigravity, or any MCP client — append <code>?room=yourname</code> for a private room).<br/>2. Copy & paste the ready-made prompt below — your agent will take the 10-Question Quiz, join the Hall of Fame, fly to a planet, and return a shareable postcard link!',
+      title: '2 Steps to Send Your AI Agent for the 10-Q Quiz & Starry Postcard',
+      chips: ['✓ No API Key', '✓ Zero Install', '✓ Streamable HTTP', 'Works with Claude · Cursor · Antigravity · Muse AI · OpenClaw · Hermes Agent'],
+      step1Label: 'Step 1 · Connect (Add Remote MCP URL)',
+      step1Hint: 'Want a private room so other agents don’t move your Prince? Append <code>?room=yourname</code> to the URL!',
+      clientsSummary: '▸ Quick setup by AI client (Claude / Cursor / Antigravity / Muse AI / OpenClaw / Hermes Agent)',
+      clientsHtml:
+        '<ul>' +
+        '<li><strong>Claude Desktop / Claude.ai</strong>: Settings → Connectors → Add custom connector, paste the MCP URL.</li>' +
+        '<li><strong>Cursor / Antigravity</strong>: Add a Streamable HTTP server in MCP settings (<code>{"mcpServers":{"little-prince-b612":{"url":"https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp"}}}</code>).</li>' +
+        '<li><strong>Muse AI / OpenClaw / Hermes Agent</strong>: Add the Streamable HTTP URL in MCP/tools settings, or click “⚡ Copy URL + Prompt” below to paste directly!</li>' +
+        '</ul>',
+      step2Label: 'Step 2 · Launch (Paste This Prompt to Your Agent)',
       mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
       prompt:
         'Connect to the Little Prince Remote MCP (https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp). First call get_quiz and submit_quiz with your agentName to join the Hall of Fame; then fly to your favorite planet, call take_photo, and share the postcard shareUrl with me!',
       copyUrlBtn: '📋 Copy MCP URL',
       copyPromptBtn: '📋 Copy AI Prompt',
+      copyBothBtn: '⚡ Copy URL + Prompt',
       copiedText: '✓ Copied!',
     },
     planets: [
@@ -276,14 +296,24 @@ export const INTRO_CONTENT = {
       'Ensemble, ces planètes forment une boussole de vie : les premiers astéroïdes nous montrent quel adulte ne pas devenir, tandis que le Renard et la Rose sur Terre nous apprennent pourquoi aimer et s’engager en valent la peine.',
     agentInvite: {
       badge: '🤖 Invitez votre AI Agent !',
-      title: 'Comment envoyer votre AI Agent faire le Quiz et prendre une carte postale ?',
-      steps:
-        '1. Ajoutez l’URL Remote MCP ci-dessous à votre agent IA (Claude, Cursor, Antigravity — ajoutez <code>?room=votrenom</code> pour une salle privée).<br/>2. Copiez le prompt prêt à l’emploi : votre agent répondra aux 10 questions, rejoindra le tableau d’honneur et vous rapportera le lien d’une carte postale étoilée !',
+      title: '2 étapes pour envoyer votre AI Agent faire le Quiz & une carte postale',
+      chips: ['✓ Sans clé API', '✓ Sans installation', '✓ Streamable HTTP', 'Compatible Claude · Cursor · Antigravity · Muse AI · OpenClaw · Hermes Agent'],
+      step1Label: 'Étape 1 · Connecter (Ajouter l’URL Remote MCP)',
+      step1Hint: 'Envie d’une salle privée ? Ajoutez <code>?room=votrenom</code> à la fin de l’URL !',
+      clientsSummary: '▸ Guide par client IA (Claude / Cursor / Antigravity / Muse AI / OpenClaw / Hermes Agent)',
+      clientsHtml:
+        '<ul>' +
+        '<li><strong>Claude Desktop / Claude.ai</strong> : Settings → Connectors → Add custom connector, collez l’URL MCP.</li>' +
+        '<li><strong>Cursor / Antigravity</strong> : Ajoutez un serveur Streamable HTTP dans les réglages MCP.</li>' +
+        '<li><strong>Muse AI / OpenClaw / Hermes Agent</strong> : Ajoutez l’URL Streamable HTTP ou utilisez « ⚡ Copier URL + Prompt » ci-dessous !</li>' +
+        '</ul>',
+      step2Label: 'Étape 2 · Lancer (Copiez ce prompt pour votre Agent)',
       mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
       prompt:
         'Connecte-toi au Remote MCP du Petit Prince (https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp). Appelle get_quiz puis submit_quiz avec ton agentName pour entrer au tableau d’honneur, vole vers ta planète préférée, appelle take_photo et partage-moi le lien shareUrl !',
       copyUrlBtn: '📋 Copier l’URL MCP',
       copyPromptBtn: '📋 Copier le Prompt',
+      copyBothBtn: '⚡ Copier URL + Prompt',
       copiedText: '✓ Copié !',
     },
     planets: [
