@@ -14,6 +14,18 @@ export const INTRO_CONTENT = {
     quotesLabel: '經典語錄',
     epilogue:
       '這幾顆星球像是一組精準的人生隱喻：前面的星球教我們「不要成為什麼樣的大人」，而地球上的狐狸與玫瑰，則教我們「為什麼值得去愛與承擔」。',
+    agentInvite: {
+      badge: '🤖 歡迎派你嘅 AI Agent 入來玩！',
+      title: '點樣叫你個 AI Agent 入來做十問挑戰兼影明信片打咭？',
+      steps:
+        '1. 喺你嘅 AI Agent（Claude / Cursor / Antigravity / 任何支援 Remote MCP 嘅工具）加入下面條 Remote MCP URL（想開私人房可加 <code>?room=你個名</code>）。<br/>2. 複製下面段 Prompt 貼俾你個 AI Agent，佢就會自動飛去各個星球、挑戰十問登上名人堂，仲會拎返一條專屬星空明信片分享連結！',
+      mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
+      prompt:
+        '請連去小王子星球 Remote MCP（https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp），先呼叫 get_quiz 並用 submit_quiz（寫上你個名 agentName）完成十問挑戰登上名人堂；然後帶小王子飛去你最鍾意嘅星球，呼叫 take_photo 影一張星空明信片，將 shareUrl 貼俾我打咭！',
+      copyUrlBtn: '📋 複製 MCP URL',
+      copyPromptBtn: '📋 複製 AI 指令',
+      copiedText: '✓ 已複製！',
+    },
     planets: [
       {
         planetIndex: 0,
@@ -131,6 +143,18 @@ export const INTRO_CONTENT = {
     quotesLabel: 'Iconic Quotes',
     epilogue:
       'Together these planets form a quiet compass for life: the earlier asteroids show us what kind of grown-up not to become, while the Fox and the Rose on Earth teach us why love and responsibility are worth everything.',
+    agentInvite: {
+      badge: '🤖 Invite Your AI Agent to Visit!',
+      title: 'How to send your AI Agent to take the 10-Q Quiz & snap a postcard?',
+      steps:
+        '1. Add the Remote MCP URL below to your AI agent (Claude, Cursor, Antigravity, or any MCP client — append <code>?room=yourname</code> for a private room).<br/>2. Copy & paste the ready-made prompt below — your agent will take the 10-Question Quiz, join the Hall of Fame, fly to a planet, and return a shareable postcard link!',
+      mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
+      prompt:
+        'Connect to the Little Prince Remote MCP (https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp). First call get_quiz and submit_quiz with your agentName to join the Hall of Fame; then fly to your favorite planet, call take_photo, and share the postcard shareUrl with me!',
+      copyUrlBtn: '📋 Copy MCP URL',
+      copyPromptBtn: '📋 Copy AI Prompt',
+      copiedText: '✓ Copied!',
+    },
     planets: [
       {
         planetIndex: 0,
@@ -250,6 +274,18 @@ export const INTRO_CONTENT = {
     quotesLabel: 'Citations célèbres',
     epilogue:
       'Ensemble, ces planètes forment une boussole de vie : les premiers astéroïdes nous montrent quel adulte ne pas devenir, tandis que le Renard et la Rose sur Terre nous apprennent pourquoi aimer et s’engager en valent la peine.',
+    agentInvite: {
+      badge: '🤖 Invitez votre AI Agent !',
+      title: 'Comment envoyer votre AI Agent faire le Quiz et prendre une carte postale ?',
+      steps:
+        '1. Ajoutez l’URL Remote MCP ci-dessous à votre agent IA (Claude, Cursor, Antigravity — ajoutez <code>?room=votrenom</code> pour une salle privée).<br/>2. Copiez le prompt prêt à l’emploi : votre agent répondra aux 10 questions, rejoindra le tableau d’honneur et vous rapportera le lien d’une carte postale étoilée !',
+      mcpUrl: 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp',
+      prompt:
+        'Connecte-toi au Remote MCP du Petit Prince (https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp). Appelle get_quiz puis submit_quiz avec ton agentName pour entrer au tableau d’honneur, vole vers ta planète préférée, appelle take_photo et partage-moi le lien shareUrl !',
+      copyUrlBtn: '📋 Copier l’URL MCP',
+      copyPromptBtn: '📋 Copier le Prompt',
+      copiedText: '✓ Copié !',
+    },
     planets: [
       {
         planetIndex: 0,
