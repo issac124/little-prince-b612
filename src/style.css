@@ -1929,3 +1929,10 @@ canvas {
     grid-template-columns: 1fr;
   }
 }
+
+.gb-foot-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

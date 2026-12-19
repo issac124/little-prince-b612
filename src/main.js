@@ -11,7 +11,7 @@ import { OBJECT_INFO, resolveObjectInfoKey } from './objectInfo.js';
 import { QUIZ_UI, drawRandomQuiz } from './quizData.js';
 import { visitCounters } from './counters.js';
 import { captureWorldPhoto } from './photoStudio.js';
-import { generateCertificatePng } from './certificate.js';
+import { generateCertificatePng, generateReflectionPostcardPng } from './certificate.js';
 import { initMcpBridge, REMOTE_MCP_ORIGIN } from './mcpBridge.js';
 import { musicBox } from './audio.js';
 
@@ -1283,7 +1283,10 @@ function renderGuestbookEntries() {
       ${repliesHtml}
       <div class="gb-card-foot">
         <div class="gb-date">✦ ${escapeHtmlText(entry.planetId || 'b612')} · ${dateStr}</div>
-        <button class="gb-reply-toggle" type="button">${gb.replyBtn}</button>
+        <div class="gb-foot-btns">
+          <button class="gb-reply-toggle gb-postcard-btn" type="button">${gb.postcardBtn || '📸 明信片'}</button>
+          <button class="gb-reply-toggle" type="button">${gb.replyBtn}</button>
+        </div>
       </div>
       <form class="gb-reply-form hidden">
         <input class="gb-input gb-r-name" type="text" maxlength="40" required placeholder="${gb.replyNamePh}" />
@@ -1292,7 +1295,40 @@ function renderGuestbookEntries() {
       </form>
     `;
 
-    const toggleBtn = card.querySelector('.gb-reply-toggle');
+    const postcardBtn = card.querySelector('.gb-postcard-btn');
+    if (postcardBtn) {
+      postcardBtn.addEventListener('click', () => {
+        const bgImgEl = webglFallback ? webglFallback.querySelector('img') : null;
+        const msgText =
+          entry.answer && (entry.answer.uniqueBecause || entry.answer.whoTamed || entry.answer.secret)
+            ? [entry.answer.uniqueBecause, entry.answer.whoTamed, entry.answer.secret].filter(Boolean).join('\n')
+            : entry.message;
+        const dataUrl = generateReflectionPostcardPng({
+          bgImgEl,
+          authorName: entry.authorName,
+          ownerName: entry.ownerName,
+          roleLabel: pairLabel,
+          tamedLabel,
+          planetId: entry.planetId || 'b612',
+          message: msgText,
+          dateStr,
+        });
+        lastPhotoPostcardUrl = dataUrl;
+        lastPhotoCleanUrl = dataUrl;
+        photoUsePostcard = true;
+        updatePhotoPreviewMode();
+        if (photoDownload) photoDownload.download = `little-prince-reflection-${entry.id || 'card'}.png`;
+        if (photoShareResult) {
+          photoShareResult.classList.add('hidden');
+          photoShareResult.textContent = '';
+        }
+        if (photoShareBtn) photoShareBtn.textContent = T().photoShare;
+        if (photoModal) photoModal.classList.remove('hidden');
+        try { musicBox.playShutter(); } catch { /* ignore */ }
+      });
+    }
+
+    const toggleBtn = card.querySelector('.gb-reply-toggle:not(.gb-postcard-btn)');
     const rForm = card.querySelector('.gb-reply-form');
     toggleBtn.addEventListener('click', () => rForm.classList.toggle('hidden'));
     rForm.addEventListener('submit', async (ev) => {

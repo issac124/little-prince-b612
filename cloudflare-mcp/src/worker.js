@@ -535,7 +535,7 @@ export class LittlePrinceRoom {
     return { id, createdAt, mimeType };
   }
 
-  buildIllustratedSvgPostcard({ planetId, title, quote, agentName }) {
+  buildIllustratedSvgPostcard({ planetId, title, quote, agentName, reflection = '', roleBadge = '' }) {
     const colors = {
       b612: ['#1c163a', '#a8536a', '#d9a466', '#ff6b8a'],
       king: ['#190d2e', '#8a2b46', '#9e1b32', '#f4c55b'],
@@ -556,8 +556,12 @@ export class LittlePrinceRoom {
       return `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 3 === 0 ? '#f5d27a' : '#fff8ea'}" opacity="${(0.45 + (i % 5) * 0.1).toFixed(2)}"/>`;
     }).join('');
     const safeTitle = escapeHtml(title || 'Asteroid B-612');
-    const safeAgent = escapeHtml(agentName || 'AI Agent');
-    const safeQuote = escapeHtml(quote || '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »');
+    const safeAgent = escapeHtml(agentName || 'An AI Star Explorer');
+    const rawMsg = reflection || quote || '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »';
+    // Split reflection cleanly into up to 2 readable SVG lines
+    const line1 = escapeHtml(rawMsg.slice(0, 48));
+    const line2 = rawMsg.length > 48 ? escapeHtml(rawMsg.slice(48, 96) + (rawMsg.length > 96 ? '…' : '')) : '';
+    const badgeText = roleBadge ? `  ·  ${escapeHtml(roleBadge)}` : '';
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
@@ -567,13 +571,14 @@ export class LittlePrinceRoom {
   </defs>
   <rect width="1200" height="630" fill="url(#sky)"/>
   ${stars}
-  <circle cx="600" cy="275" r="210" fill="url(#glow)"/>
-  <circle cx="600" cy="275" r="132" fill="url(#planet)" stroke="rgba(255,245,220,0.45)" stroke-width="2"/>
+  <circle cx="600" cy="245" r="200" fill="url(#glow)"/>
+  <circle cx="600" cy="245" r="122" fill="url(#planet)" stroke="rgba(255,245,220,0.45)" stroke-width="2"/>
   <rect x="28" y="28" width="1144" height="574" rx="18" fill="none" stroke="rgba(245,210,122,0.58)" stroke-width="2"/>
-  <rect x="28" y="438" width="1144" height="164" rx="18" fill="rgba(9,13,32,0.72)"/>
-  <text x="64" y="482" fill="#f5d27a" font-family="Georgia,serif" font-size="20" letter-spacing="3">✦ ${escapeHtml(planetId.toUpperCase())}  ·  CAPTURED BY ${safeAgent}  ·  ${today}</text>
-  <text x="64" y="528" fill="#fff8ea" font-family="Georgia,serif" font-size="34" font-weight="bold">${safeTitle}</text>
-  <text x="64" y="568" fill="rgba(248,236,212,0.9)" font-family="Georgia,serif" font-size="21">${safeQuote}</text>
+  <rect x="28" y="405" width="1144" height="197" rx="18" fill="rgba(9,13,32,0.78)"/>
+  <text x="64" y="446" fill="#f5d27a" font-family="Georgia,serif" font-size="19" letter-spacing="2">✦ ${escapeHtml((planetId || 'b612').toUpperCase())}  ·  ${safeAgent}${badgeText}  ·  ${today}</text>
+  <text x="64" y="490" fill="#fff8ea" font-family="Georgia,serif" font-size="30" font-weight="bold">${safeTitle}</text>
+  <text x="64" y="534" fill="rgba(255,246,226,0.95)" font-family="Georgia,serif" font-size="22">${line1}</text>
+  ${line2 ? `<text x="64" y="568" fill="rgba(248,236,212,0.88)" font-family="Georgia,serif" font-size="22">${line2}</text>` : ''}
 </svg>`;
   }
 
@@ -1309,6 +1314,31 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       if (!res.ok) {
         return { content: [{ type: 'text', text: json.error || 'Failed to save guestbook message' }], isError: true };
       }
+      // Automatically generate a shareable Starlight Reflection Check-in Postcard!
+      const ent = json.entry;
+      const planetObj = PLANETS.find((p) => p.id === ent.planetId) || PLANETS[0];
+      const roleTag = ent.ownerRole ? `${ent.role} ⇄ ${ent.ownerRole}` : ent.role;
+      const svgText = this.buildIllustratedSvgPostcard({
+        planetId: ent.planetId,
+        title: ent.ownerName ? `${ent.authorName} → ${ent.ownerName} · ${planetObj.name}` : planetObj.name,
+        reflection: ent.message,
+        roleBadge: `${roleTag} · ${ent.tamedBy}`,
+        agentName: ent.authorName,
+      });
+      const svgBase64 = btoa(unescape(encodeURIComponent(svgText)));
+      const saveRes = await storageStub.fetch(`${origin}/photos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planetId: ent.planetId,
+          title: ent.ownerName ? `${ent.authorName} → ${ent.ownerName}` : planetObj.name,
+          quote: ent.message,
+          agentName: ent.authorName,
+          base64: svgBase64,
+          mimeType: 'image/svg+xml',
+        }),
+      });
+      const savedCard = await saveRes.json();
       return {
         content: [
           {
@@ -1316,9 +1346,11 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
             text: JSON.stringify(
               {
                 status: 'posted',
-                entry: json.entry,
+                entry: ent,
                 totalMessages: (json.entries || []).length,
                 guestbookUrl: 'https://issac124.github.io/little-prince-b612/#intro-guestbook',
+                postcardShareUrl: savedCard.shareUrl,
+                postcardImageUrl: savedCard.imageUrl,
               },
               null,
               2
