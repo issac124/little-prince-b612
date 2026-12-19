@@ -380,7 +380,8 @@ export class LittlePrinceRoom {
     const safeTitle = escapeHtml(title || 'Asteroid B-612');
     const safeAgent = escapeHtml(agentName || 'AI Agent');
     const safeQuote = escapeHtml(quote || '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient>
     <radialGradient id="planet" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="${orb2}"/><stop offset="100%" stop-color="${orb1}"/></radialGradient>
@@ -444,7 +445,7 @@ export class LittlePrinceRoom {
       const photo = this.getPhoto(imgMatch[1]);
       if (!photo) return new Response('Postcard not found', { status: 404, headers: CORS_HEADERS });
       const isSvg = photo.mime_type === 'image/svg+xml' || imgMatch[2] === 'svg';
-      const body = isSvg ? atob(photo.png_base64) : base64ToUint8Array(photo.png_base64);
+      const body = base64ToUint8Array(photo.png_base64);
       return new Response(body, {
         status: 200,
         headers: {
@@ -817,7 +818,7 @@ export class LittlePrinceRoom {
               planetId: res.planetId,
               title: res.title,
               quote: res.quote || '',
-              agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+              agentName: args.agentName || this.world.lastAgent || 'An AI Star Explorer',
               base64: res.base64,
             };
             const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
@@ -870,14 +871,14 @@ export class LittlePrinceRoom {
         planetId: planet.id,
         title: planet.name,
         quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
-        agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+        agentName: args.agentName || this.world.lastAgent || 'An AI Star Explorer',
       });
       const svgBase64 = btoa(unescape(encodeURIComponent(svgText)));
       const photoPayload = {
         planetId: planet.id,
         title: planet.name,
         quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
-        agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+        agentName: args.agentName || this.world.lastAgent || 'An AI Star Explorer',
         base64: svgBase64,
         mimeType: 'image/svg+xml',
       };
@@ -933,6 +934,9 @@ export class LittlePrinceRoom {
 
     try {
       if (method === 'initialize') {
+        if (params.clientInfo && params.clientInfo.name && !this.world.lastAgent) {
+          this.world.lastAgent = params.clientInfo.name;
+        }
         return jsonResponse(
           {
             jsonrpc: '2.0',
