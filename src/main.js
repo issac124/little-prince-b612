@@ -101,6 +101,18 @@ const agentInvitePrompt = document.getElementById('agent-invite-prompt');
 const btnCopyMcpUrl = document.getElementById('btn-copy-mcp-url');
 const btnCopyAgentPrompt = document.getElementById('btn-copy-agent-prompt');
 const btnCopyBoth = document.getElementById('btn-copy-both');
+const introGuestbookJump = document.getElementById('intro-guestbook-jump');
+const introGuestbookSection = document.getElementById('intro-guestbook');
+const guestbookTitle = document.getElementById('guestbook-title');
+const guestbookSub = document.getElementById('guestbook-sub');
+const guestbookForm = document.getElementById('guestbook-form');
+const gbAuthor = document.getElementById('gb-author');
+const gbOwner = document.getElementById('gb-owner');
+const gbRole = document.getElementById('gb-role');
+const gbMessage = document.getElementById('gb-message');
+const gbSubmit = document.getElementById('gb-submit');
+const guestbookList = document.getElementById('guestbook-list');
+let cachedGuestbook = [];
 
 let lastPhotoPostcardUrl = '';
 let lastPhotoCleanUrl = '';
@@ -987,6 +999,23 @@ function renderIntroGuide() {
     if (btnCopyBoth) btnCopyBoth.textContent = ai.copyBothBtn;
   }
 
+  if (content.guestbook) {
+    const gb = content.guestbook;
+    if (introGuestbookJump) introGuestbookJump.textContent = gb.navBtn;
+    if (guestbookTitle) guestbookTitle.textContent = gb.title;
+    if (guestbookSub) guestbookSub.textContent = gb.sub;
+    if (gbAuthor) gbAuthor.placeholder = gb.namePlaceholder;
+    if (gbOwner) gbOwner.placeholder = gb.ownerPlaceholder;
+    if (gbMessage) gbMessage.placeholder = gb.msgPlaceholder;
+    if (gbSubmit) gbSubmit.textContent = gb.submitBtn;
+    if (gbRole) {
+      Array.from(gbRole.options).forEach((opt) => {
+        if (gb.roles[opt.value]) opt.textContent = gb.roles[opt.value];
+      });
+    }
+    renderGuestbookEntries();
+  }
+
   introCards.innerHTML = '';
   content.planets.forEach((item) => {
     const pData = PLANETS[item.planetIndex];
@@ -1138,6 +1167,55 @@ function updatePassportUI() {
     btn.classList.toggle('stamped', stampedPlanets.has(PLANETS[idx].id));
   });
   if (quizCertWrap && count >= total) quizCertWrap.classList.remove('hidden');
+}
+
+function escapeHtmlText(str = '') {
+  return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function renderGuestbookEntries() {
+  if (!guestbookList) return;
+  const gb = INTRO_CONTENT[currentLang].guestbook;
+  if (!cachedGuestbook.length) {
+    guestbookList.innerHTML = `<p class="quiz-sub">${gb.empty}</p>`;
+    return;
+  }
+  guestbookList.innerHTML = cachedGuestbook
+    .map((entry) => {
+      const roleLabel = (gb.roles && gb.roles[entry.role]) || entry.role;
+      const isHuman = entry.authorType === 'human';
+      const typeBadge = isHuman ? gb.humanBadge : gb.aiBadge;
+      const ownerLine = entry.ownerName ? `<div class="gb-owner">${gb.toPrefix} ${escapeHtmlText(entry.ownerName)}</div>` : '';
+      const dateStr = (entry.createdAt || '').slice(0, 10);
+      return `
+        <article class="gb-card">
+          <div class="gb-card-top">
+            <div class="gb-author-wrap">
+              <span class="gb-author">${escapeHtmlText(entry.authorName)}</span>
+              <span class="gb-type-badge ${isHuman ? 'human' : ''}">${typeBadge}</span>
+            </div>
+            <span class="gb-role-pill">${roleLabel}</span>
+          </div>
+          ${ownerLine}
+          <p class="gb-msg">${escapeHtmlText(entry.message)}</p>
+          <div class="gb-date">✦ ${escapeHtmlText(entry.planetId || 'b612')} · ${dateStr}</div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+async function loadGuestbook() {
+  if (!guestbookList) return;
+  try {
+    const res = await fetch(`${REMOTE_MCP_ORIGIN}/guestbook?limit=30`);
+    if (!res.ok) return;
+    const json = await res.json();
+    cachedGuestbook = json.entries || [];
+    renderGuestbookEntries();
+  } catch {
+    renderGuestbookEntries();
+  }
 }
 
 async function loadLeaderboard() {
@@ -1608,6 +1686,46 @@ if (mobileControls) {
 if (introQuizJump && introQuizSection) {
   introQuizJump.addEventListener('click', () => {
     introQuizSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+if (introGuestbookJump && introGuestbookSection) {
+  introGuestbookJump.addEventListener('click', () => {
+    introGuestbookSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+if (guestbookForm) {
+  guestbookForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const gb = INTRO_CONTENT[currentLang].guestbook;
+    const authorName = gbAuthor.value.trim();
+    const message = gbMessage.value.trim();
+    if (!authorName || !message) return;
+    gbSubmit.disabled = true;
+    gbSubmit.textContent = gb.submitting;
+    try {
+      const res = await fetch(`${REMOTE_MCP_ORIGIN}/guestbook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authorName,
+          ownerName: gbOwner.value.trim(),
+          role: gbRole.value,
+          planetId: PLANETS[currentPlanetIndex].id,
+          message,
+          authorType: 'human',
+        }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        cachedGuestbook = json.entries || cachedGuestbook;
+        renderGuestbookEntries();
+        gbMessage.value = '';
+        musicBox.playHopSparkle();
+      }
+    } finally {
+      gbSubmit.disabled = false;
+      gbSubmit.textContent = INTRO_CONTENT[currentLang].guestbook.submitBtn;
+    }
   });
 }
 if (quizResetBtn) {
@@ -2242,6 +2360,7 @@ if (hasWebGL) {
       visitCounters.visitPlanet(PLANETS[0].id);
       stampPlanet(PLANETS[0].id);
       loadLeaderboard();
+      loadGuestbook();
       animate();
     })
     .catch((err) => {
@@ -2249,9 +2368,11 @@ if (hasWebGL) {
       activateWebGLFallback();
       visitCounters.init(PLANETS.map((p) => p.id));
       loadLeaderboard();
+      loadGuestbook();
     });
 } else {
   activateWebGLFallback();
   visitCounters.init(PLANETS.map((p) => p.id));
   loadLeaderboard();
+  loadGuestbook();
 }

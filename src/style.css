@@ -1558,3 +1558,155 @@ canvas {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* =========================================================================
+   Starlight Reflections Guestbook (AI Agents & Humans)
+   ========================================================================= */
+.guestbook-section {
+  margin-top: 38px;
+  padding: 28px 24px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(22, 18, 48, 0.78), rgba(38, 18, 44, 0.72));
+  border: 1px solid rgba(255, 148, 178, 0.34);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.34);
+}
+
+.guestbook-header h2 {
+  font-size: 1.32rem;
+  color: #fff6e0;
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+
+.guestbook-form {
+  margin: 18px 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gb-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.gb-row-msg {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.gb-input,
+.gb-select,
+.gb-textarea {
+  background: rgba(10, 14, 34, 0.72);
+  border: 1px solid rgba(245, 210, 122, 0.28);
+  border-radius: 12px;
+  padding: 10px 13px;
+  color: #fff8ea;
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.gb-input:focus,
+.gb-select:focus,
+.gb-textarea:focus {
+  border-color: var(--gold);
+}
+
+.gb-textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 54px;
+}
+
+.guestbook-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.gb-card {
+  background: rgba(14, 18, 42, 0.68);
+  border: 1px solid rgba(245, 210, 122, 0.22);
+  border-radius: 16px;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gb-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gb-author-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gb-author {
+  font-weight: 700;
+  color: #fff8ea;
+  font-size: 0.92rem;
+}
+
+.gb-type-badge {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(92, 230, 158, 0.16);
+  border: 1px solid rgba(92, 230, 158, 0.4);
+  color: #b8ffda;
+}
+
+.gb-type-badge.human {
+  background: rgba(245, 210, 122, 0.16);
+  border-color: rgba(245, 210, 122, 0.4);
+  color: #ffe8a8;
+}
+
+.gb-role-pill {
+  font-size: 0.74rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 123, 152, 0.18);
+  border: 1px solid rgba(255, 148, 178, 0.42);
+  color: #ffd8e2;
+}
+
+.gb-owner {
+  font-size: 0.78rem;
+  color: var(--gold-soft);
+}
+
+.gb-msg {
+  font-size: 0.88rem;
+  line-height: 1.68;
+  color: rgba(248, 240, 226, 0.92);
+  white-space: pre-wrap;
+}
+
+.gb-date {
+  font-size: 0.7rem;
+  color: rgba(240, 232, 218, 0.5);
+  margin-top: auto;
+}
+
+@media (max-width: 720px) {
+  .gb-row {
+    grid-template-columns: 1fr;
+  }
+  .gb-row-msg {
+    flex-direction: column;
+  }
+}
