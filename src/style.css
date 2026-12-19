@@ -1826,3 +1826,106 @@ canvas {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================================
+   Clean Landing Menu & Sub-Page Navigation
+   ========================================================================= */
+.intro-subpage.hidden,
+#intro-back-btn.hidden {
+  display: none;
+}
+
+.intro-home-hero {
+  text-align: center;
+  max-width: 720px;
+  margin: 18px auto 38px;
+}
+
+.home-star-emblem {
+  font-size: 2.4rem;
+  color: var(--gold);
+  text-shadow: 0 0 28px rgba(245, 210, 122, 0.78);
+  margin-bottom: 10px;
+}
+
+.intro-home-hero h1 {
+  font-size: clamp(1.85rem, 4vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #fff7e6;
+  text-shadow: 0 4px 28px rgba(245, 210, 122, 0.28);
+  margin-bottom: 12px;
+}
+
+.intro-home-sub {
+  font-size: 1rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+  margin-bottom: 18px;
+}
+
+.home-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.home-menu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(245, 210, 122, 0.24);
+  background: rgba(16, 20, 46, 0.68);
+  backdrop-filter: blur(12px);
+  color: var(--text-main);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
+}
+
+.home-menu-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 210, 122, 0.65);
+  background: rgba(28, 34, 72, 0.8);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 24px rgba(245, 210, 122, 0.14);
+}
+
+.home-menu-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.home-menu-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #fff6df;
+  letter-spacing: 0.04em;
+}
+
+.home-menu-desc {
+  font-size: 0.85rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+}
+
+#intro-page-planets .intro-preface {
+  margin-bottom: 24px;
+}
+
+#intro-page-quiz .quiz-section,
+#intro-page-guestbook .guestbook-section {
+  margin-top: 0;
+}
+
+@media (max-width: 680px) {
+  .home-menu-grid {
+    grid-template-columns: 1fr;
+  }
+}

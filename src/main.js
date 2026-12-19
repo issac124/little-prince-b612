@@ -45,7 +45,18 @@ const introPreface = document.getElementById('intro-preface');
 const introCards = document.getElementById('intro-cards');
 const introEpilogue = document.getElementById('intro-epilogue');
 const introEnterTop = document.getElementById('intro-enter-top');
+const introEnterHero = document.getElementById('intro-enter-hero');
 const introEnterBottom = document.getElementById('intro-enter-bottom');
+const introBackBtn = document.getElementById('intro-back-btn');
+const introHomeSub = document.getElementById('intro-home-sub');
+const introSubpages = {
+  home: document.getElementById('intro-page-home'),
+  planets: document.getElementById('intro-page-planets'),
+  agent: document.getElementById('intro-page-agent'),
+  quiz: document.getElementById('intro-page-quiz'),
+  guestbook: document.getElementById('intro-page-guestbook'),
+};
+let activeIntroPage = 'home';
 const introLangBtn = document.getElementById('intro-lang-btn');
 const introLangLabel = document.getElementById('intro-lang-label');
 const introVisitorPill = document.getElementById('intro-visitor-pill');
@@ -973,9 +984,18 @@ function closeIntro(targetPlanetIdx = null) {
   }
 }
 
-function openIntro() {
+function showIntroPage(pageName = 'home') {
+  activeIntroPage = introSubpages[pageName] ? pageName : 'home';
+  Object.entries(introSubpages).forEach(([key, el]) => {
+    if (el) el.classList.toggle('hidden', key !== activeIntroPage);
+  });
+  if (introBackBtn) introBackBtn.classList.toggle('hidden', activeIntroPage === 'home');
+  if (introOverlay) introOverlay.scrollTop = 0;
+}
+
+function openIntro(pageName = 'home') {
   if (!introOverlay) return;
-  introOverlay.scrollTop = 0;
+  showIntroPage(pageName);
   introOverlay.classList.remove('hidden-intro');
 }
 
@@ -987,7 +1007,19 @@ function renderIntroGuide() {
   introPreface.textContent = content.preface;
   introEpilogue.textContent = content.epilogue;
   introEnterTop.textContent = content.enterBtn;
+  if (introEnterHero) introEnterHero.textContent = content.enterBottomBtn;
   introEnterBottom.textContent = content.enterBottomBtn;
+  if (introBackBtn && content.backMenuBtn) introBackBtn.textContent = content.backMenuBtn;
+  if (introHomeSub && content.homeSubtitle) introHomeSub.textContent = content.homeSubtitle;
+  if (content.menuCards) {
+    ['planets', 'agent', 'quiz', 'guestbook'].forEach((key) => {
+      const card = content.menuCards[key];
+      const tEl = document.getElementById(`menu-${key}-title`);
+      const dEl = document.getElementById(`menu-${key}-desc`);
+      if (tEl && card) tEl.textContent = card.title;
+      if (dEl && card) dEl.textContent = card.desc;
+    });
+  }
   if (content.agentInvite) {
     const ai = content.agentInvite;
     if (agentInviteBadge) agentInviteBadge.textContent = ai.badge;
@@ -1635,9 +1667,24 @@ document.querySelectorAll('.lang-seg-btn').forEach((btn) => {
     }
   });
 });
-if (btnGuide) btnGuide.addEventListener('click', openIntro);
+if (btnGuide) btnGuide.addEventListener('click', () => openIntro('home'));
+if (introBackBtn) introBackBtn.addEventListener('click', () => showIntroPage('home'));
 if (introEnterTop) introEnterTop.addEventListener('click', () => closeIntro());
+if (introEnterHero) introEnterHero.addEventListener('click', () => closeIntro(0));
 if (introEnterBottom) introEnterBottom.addEventListener('click', () => closeIntro(0));
+document.querySelectorAll('.home-menu-card').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.subpage;
+    if (target) showIntroPage(target);
+  });
+});
+
+// Support deep links like #intro-guestbook, #intro-quiz, #intro-agent, #intro-planets
+const initialHash = window.location.hash;
+if (initialHash === '#intro-guestbook') showIntroPage('guestbook');
+else if (initialHash === '#intro-quiz') showIntroPage('quiz');
+else if (initialHash === '#intro-agent') showIntroPage('agent');
+else if (initialHash === '#intro-planets') showIntroPage('planets');
 if (btnCopyMcpUrl) {
   btnCopyMcpUrl.addEventListener('click', async () => {
     const info = INTRO_CONTENT[currentLang].agentInvite;

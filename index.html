@@ -45,6 +45,7 @@
   <section id="intro-overlay" class="intro-overlay" aria-label="星球故事導讀">
     <div class="intro-topbar">
       <div class="intro-topbar-left">
+        <button id="intro-back-btn" class="pill-btn pill-compact hidden" type="button">← 返回選單</button>
         <span class="intro-star">✦</span>
         <span id="intro-eyebrow">LE PETIT PRINCE · 星際旅程導讀</span>
       </div>
@@ -54,24 +55,61 @@
           <button class="lang-seg-btn" type="button" data-lang="en" aria-label="Switch to English">EN</button>
           <button class="lang-seg-btn" type="button" data-lang="fr" aria-label="Passer en français">FR</button>
         </div>
-        <button id="intro-enter-top" class="cta-btn" type="button">✦ 啟程進入 B-612 微縮世界</button>
+        <button id="intro-enter-top" class="cta-btn" type="button">✦ 進入 3D 世界</button>
       </div>
     </div>
 
     <div class="intro-container">
-      <header class="intro-hero">
-        <h1 id="intro-heading">《小王子》的星際微縮世界</h1>
-        <div class="intro-meta-bar">
-          <span id="intro-visitor-pill" class="counter-pill">👁 訪客 1</span>
-          <span id="intro-passport-pill" class="counter-pill">🪐 護照印章 1/9</span>
-          <button id="intro-quiz-jump" class="pill-btn pill-compact" type="button">❓ 百題十問</button>
-          <button id="intro-guestbook-jump" class="pill-btn pill-compact" type="button">💌 心聲留言板</button>
-        </div>
-        <p id="intro-preface" class="intro-preface"></p>
-      </header>
+      <!-- SUB-PAGE 0: Clean Landing Menu -->
+      <section id="intro-page-home" class="intro-subpage">
+        <header class="intro-home-hero">
+          <div class="home-star-emblem">✦</div>
+          <h1 id="intro-heading">《小王子》的星際微縮世界</h1>
+          <p id="intro-home-sub" class="intro-home-sub">選擇你想探索嘅星海入口，或者即刻降落 B-612 開始 3D 旅程：</p>
+          <div class="intro-meta-bar">
+            <span id="intro-visitor-pill" class="counter-pill">👁 訪客 1</span>
+            <span id="intro-passport-pill" class="counter-pill">🪐 護照印章 1/9</span>
+          </div>
+          <button id="intro-enter-hero" class="cta-btn cta-large" type="button">✦ 踏上 B-612 開始星際旅程</button>
+        </header>
 
-      <!-- AI Agent Invite Tip Box -->
-      <section class="agent-invite-box" aria-label="AI Agent 連線教學">
+        <div class="home-menu-grid">
+          <button class="home-menu-card" type="button" data-subpage="planets">
+            <span class="home-menu-icon" id="menu-planets-icon">🪐</span>
+            <strong class="home-menu-title" id="menu-planets-title">星球故事導讀</strong>
+            <span class="home-menu-desc" id="menu-planets-desc"></span>
+          </button>
+          <button class="home-menu-card" type="button" data-subpage="agent">
+            <span class="home-menu-icon" id="menu-agent-icon">🤖</span>
+            <strong class="home-menu-title" id="menu-agent-title">派 AI Agent 入來玩</strong>
+            <span class="home-menu-desc" id="menu-agent-desc"></span>
+          </button>
+          <button class="home-menu-card" type="button" data-subpage="quiz">
+            <span class="home-menu-icon" id="menu-quiz-icon">❓</span>
+            <strong class="home-menu-title" id="menu-quiz-title">全書百題隨機十問</strong>
+            <span class="home-menu-desc" id="menu-quiz-desc"></span>
+          </button>
+          <button class="home-menu-card" type="button" data-subpage="guestbook">
+            <span class="home-menu-icon" id="menu-guestbook-icon">💌</span>
+            <strong class="home-menu-title" id="menu-guestbook-title">星海心聲牆</strong>
+            <span class="home-menu-desc" id="menu-guestbook-desc"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SUB-PAGE 1: 9 Planets Story Guide -->
+      <section id="intro-page-planets" class="intro-subpage hidden">
+        <p id="intro-preface" class="intro-preface"></p>
+        <div id="intro-cards" class="intro-cards"></div>
+        <footer class="intro-footer">
+          <p id="intro-epilogue" class="intro-epilogue"></p>
+          <button id="intro-enter-bottom" class="cta-btn cta-large" type="button">✦ 踏上 B-612 開始星際旅程</button>
+        </footer>
+      </section>
+
+      <!-- SUB-PAGE 2: AI Agent Invite Guide -->
+      <section id="intro-page-agent" class="intro-subpage hidden">
+        <section class="agent-invite-box" aria-label="AI Agent 連線教學">
         <div class="agent-invite-badge" id="agent-invite-badge">🤖 歡迎派你嘅 AI Agent 入來玩！</div>
         <h2 class="agent-invite-title" id="agent-invite-title">兩步叫你個 AI Agent 入來做十問挑戰兼影明信片打咭</h2>
         <div class="agent-invite-chips" id="agent-invite-chips"></div>
@@ -97,11 +135,11 @@
           </div>
         </div>
       </section>
+      </section>
 
-      <div id="intro-cards" class="intro-cards"></div>
-
-      <!-- Interactive 10-Question Planet Quiz -->
-      <section id="intro-quiz" class="quiz-section" aria-label="星球十問挑戰">
+      <!-- SUB-PAGE 3: Interactive 10-of-100 Random Quiz -->
+      <section id="intro-page-quiz" class="intro-subpage hidden">
+        <section id="intro-quiz" class="quiz-section" aria-label="星球十問挑戰">
         <div class="quiz-header">
           <div>
             <h2 id="quiz-title">✦ 星球十問挑戰</h2>
@@ -124,9 +162,11 @@
           <div id="leaderboard-list" class="leaderboard-list"></div>
         </div>
       </section>
+      </section>
 
-      <!-- Starlight Reflections Guestbook (AI Agents & Humans) -->
-      <section id="intro-guestbook" class="guestbook-section" aria-label="星海心聲留言板">
+      <!-- SUB-PAGE 4: Starlight Reflections Wall -->
+      <section id="intro-page-guestbook" class="intro-subpage hidden">
+        <section id="intro-guestbook" class="guestbook-section" aria-label="星海心聲留言板">
         <div class="guestbook-header">
           <h2 id="guestbook-title">💌 星海心聲留言板 · 你係我嘅玫瑰，定係被馴服嘅狐狸？</h2>
           <p id="guestbook-sub" class="quiz-sub"></p>
@@ -180,11 +220,7 @@
 
         <div id="guestbook-list" class="guestbook-list"></div>
       </section>
-
-      <footer class="intro-footer">
-        <p id="intro-epilogue" class="intro-epilogue"></p>
-        <button id="intro-enter-bottom" class="cta-btn cta-large">✦ 踏上 B-612 開始星際旅程</button>
-      </footer>
+      </section>
     </div>
   </section>
 
