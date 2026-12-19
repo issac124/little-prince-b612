@@ -99,12 +99,24 @@ const btnSpeakQuote = document.getElementById('btn-speak-quote');
 const btnSpeakObject = document.getElementById('btn-speak-object');
 const mobileControls = document.getElementById('mobile-controls');
 
+const pulseVisitors = document.getElementById('pulse-visitors');
+const pulseGuestbook = document.getElementById('pulse-guestbook');
+const pulseChampion = document.getElementById('pulse-champion');
 const agentInviteBadge = document.getElementById('agent-invite-badge');
 const agentInviteTitle = document.getElementById('agent-invite-title');
 const agentInviteChips = document.getElementById('agent-invite-chips');
+const agentMagicLabel = document.getElementById('agent-magic-label');
+const agentMagicZh = document.getElementById('agent-magic-zh');
+const agentMagicEn = document.getElementById('agent-magic-en');
+const btnCopyMagicPrimary = document.getElementById('btn-copy-magic-primary');
+const btnCopyMagicEn = document.getElementById('btn-copy-magic-en');
+const agentHappensTitle = document.getElementById('agent-happens-title');
+const agentHappensGrid = document.getElementById('agent-happens-grid');
+const agentPlatformsTitle = document.getElementById('agent-platforms-title');
+const agentPlatformsList = document.getElementById('agent-platforms-list');
+const agentAdvancedSummary = document.getElementById('agent-advanced-summary');
 const agentStep1Label = document.getElementById('agent-step1-label');
 const agentStep1Hint = document.getElementById('agent-step1-hint');
-const agentClientsSummary = document.getElementById('agent-clients-summary');
 const agentClientsBody = document.getElementById('agent-clients-body');
 const agentStep2Label = document.getElementById('agent-step2-label');
 const agentMcpUrl = document.getElementById('agent-mcp-url');
@@ -112,6 +124,45 @@ const agentInvitePrompt = document.getElementById('agent-invite-prompt');
 const btnCopyMcpUrl = document.getElementById('btn-copy-mcp-url');
 const btnCopyAgentPrompt = document.getElementById('btn-copy-agent-prompt');
 const btnCopyBoth = document.getElementById('btn-copy-both');
+
+const livePulseCache = { visitors: null, guestbook: null, championName: null, championScore: null };
+function renderLivePulse() {
+  const ai = INTRO_CONTENT[currentLang]?.agentInvite;
+  if (!ai) return;
+  if (pulseVisitors && livePulseCache.visitors !== null) {
+    pulseVisitors.textContent = ai.pulseVisitors(livePulseCache.visitors);
+  }
+  if (pulseGuestbook && livePulseCache.guestbook !== null) {
+    pulseGuestbook.textContent = ai.pulseGuestbook(livePulseCache.guestbook);
+  }
+  if (pulseChampion) {
+    if (livePulseCache.championName) {
+      pulseChampion.textContent = ai.pulseChampion(livePulseCache.championName, livePulseCache.championScore ?? 10);
+    } else if (livePulseCache.visitors !== null) {
+      pulseChampion.textContent = ai.pulseChampionEmpty;
+    }
+  }
+}
+
+async function fetchLivePulse() {
+  const base = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev';
+  try {
+    const [statusRes, gbRes, lbRes] = await Promise.all([
+      fetch(`${base}/`).then((r) => r.json()).catch(() => null),
+      fetch(`${base}/guestbook?limit=1`).then((r) => r.json()).catch(() => null),
+      fetch(`${base}/leaderboard`).then((r) => r.json()).catch(() => null),
+    ]);
+    if (statusRes?.totalVisitors != null) livePulseCache.visitors = statusRes.totalVisitors;
+    if (gbRes?.total != null) livePulseCache.guestbook = gbRes.total;
+    else if (Array.isArray(gbRes?.messages)) livePulseCache.guestbook = gbRes.messages.length;
+    const top = lbRes?.leaderboard?.[0];
+    if (top) {
+      livePulseCache.championName = top.agent_name || top.agentName;
+      livePulseCache.championScore = top.score;
+    }
+    renderLivePulse();
+  } catch { /* ignore */ }
+}
 const introGuestbookJump = document.getElementById('intro-guestbook-jump');
 const introGuestbookSection = document.getElementById('intro-guestbook');
 const guestbookTitle = document.getElementById('guestbook-title');
@@ -1027,9 +1078,26 @@ function renderIntroGuide() {
     if (agentInviteChips && ai.chips) {
       agentInviteChips.innerHTML = ai.chips.map((c) => `<span class="agent-chip">${c}</span>`).join('');
     }
+    if (agentMagicLabel) agentMagicLabel.textContent = ai.magicLabel;
+    if (agentMagicZh) agentMagicZh.textContent = ai.magicPrimary;
+    if (btnCopyMagicPrimary) btnCopyMagicPrimary.textContent = ai.magicPrimaryBtn;
+    if (agentMagicEn) agentMagicEn.textContent = ai.magicAlt;
+    if (btnCopyMagicEn) btnCopyMagicEn.textContent = ai.magicAltBtn;
+    if (agentHappensTitle) agentHappensTitle.textContent = ai.happensTitle;
+    if (agentHappensGrid && ai.happensSteps) {
+      agentHappensGrid.innerHTML = ai.happensSteps
+        .map((s) => `<div class="agent-happens-card"><div class="happens-num">${s.num}</div><strong>${s.title}</strong><p>${s.desc}</p></div>`)
+        .join('');
+    }
+    if (agentPlatformsTitle) agentPlatformsTitle.textContent = ai.platformsTitle;
+    if (agentPlatformsList && ai.platforms) {
+      agentPlatformsList.innerHTML = ai.platforms
+        .map((p) => `<details class="agent-platform-item"><summary><span class="platform-icon">${p.icon}</span> ${p.name}</summary><div class="platform-body">${p.body}</div></details>`)
+        .join('');
+    }
+    if (agentAdvancedSummary) agentAdvancedSummary.textContent = ai.advancedSummary;
     if (agentStep1Label) agentStep1Label.textContent = ai.step1Label;
     if (agentStep1Hint) agentStep1Hint.innerHTML = ai.step1Hint;
-    if (agentClientsSummary) agentClientsSummary.textContent = ai.clientsSummary;
     if (agentClientsBody) agentClientsBody.innerHTML = ai.clientsHtml;
     if (agentStep2Label) agentStep2Label.textContent = ai.step2Label;
     if (agentMcpUrl) agentMcpUrl.textContent = ai.mcpUrl;
@@ -1037,6 +1105,7 @@ function renderIntroGuide() {
     if (btnCopyMcpUrl) btnCopyMcpUrl.textContent = ai.copyUrlBtn;
     if (btnCopyAgentPrompt) btnCopyAgentPrompt.textContent = ai.copyPromptBtn;
     if (btnCopyBoth) btnCopyBoth.textContent = ai.copyBothBtn;
+    renderLivePulse();
   }
 
   if (content.guestbook) {
@@ -1721,6 +1790,23 @@ if (initialHash === '#intro-guestbook') showIntroPage('guestbook');
 else if (initialHash === '#intro-quiz') showIntroPage('quiz');
 else if (initialHash === '#intro-agent') showIntroPage('agent');
 else if (initialHash === '#intro-planets') showIntroPage('planets');
+if (btnCopyMagicPrimary) {
+  btnCopyMagicPrimary.addEventListener('click', async () => {
+    const info = INTRO_CONTENT[currentLang].agentInvite;
+    try { await navigator.clipboard.writeText(info.magicPrimary); } catch { /* ignore */ }
+    btnCopyMagicPrimary.textContent = info.copiedText;
+    setTimeout(() => { btnCopyMagicPrimary.textContent = INTRO_CONTENT[currentLang].agentInvite.magicPrimaryBtn; }, 2000);
+  });
+}
+if (btnCopyMagicEn) {
+  btnCopyMagicEn.addEventListener('click', async () => {
+    const info = INTRO_CONTENT[currentLang].agentInvite;
+    try { await navigator.clipboard.writeText(info.magicAlt); } catch { /* ignore */ }
+    btnCopyMagicEn.textContent = info.copiedText;
+    setTimeout(() => { btnCopyMagicEn.textContent = INTRO_CONTENT[currentLang].agentInvite.magicAltBtn; }, 2000);
+  });
+}
+fetchLivePulse();
 if (btnCopyMcpUrl) {
   btnCopyMcpUrl.addEventListener('click', async () => {
     const info = INTRO_CONTENT[currentLang].agentInvite;
