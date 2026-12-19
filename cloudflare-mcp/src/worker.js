@@ -1042,7 +1042,51 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Keep photo & leaderboard endpoints in the shared global room; allow ?room=<name> for MCP/WS isolation
+
+    // Serve self-describing discovery files directly at the Worker edge (zero DO latency, never pinned)
+    if (request.method === 'GET' && url.pathname === '/.well-known/mcp.json') {
+      return jsonResponse({
+        schemaVersion: '1.0',
+        name: 'little-prince-b612-mcp',
+        version: '2.1.0',
+        description: 'Control The Little Prince across all 9 3D miniature planets, inspect 32 story objects, take shareable starry postcards, and compete on the 10-Question Planet Quiz!',
+        homepage: 'https://issac124.github.io/little-prince-b612/',
+        transport: {
+          type: 'streamable-http',
+          url: `${url.origin}/mcp`,
+        },
+        rooms: {
+          default: 'global-b612',
+          customRoomHint: 'Append ?room=<yourRoomName> to both the MCP URL and the 3D world URL for private isolated sessions.',
+        },
+        tools: MCP_TOOLS.map((t) => t.name),
+      });
+    }
+
+    if (request.method === 'GET' && url.pathname === '/llms.txt') {
+      const llmsTxt = `# The Little Prince · B-612 Remote MCP Server
+
+> 24/7 Cloudflare Workers + Durable Objects Remote MCP server for The Little Prince 3D Miniature World.
+
+## Live URLs
+- 3D World (GitHub Pages): https://issac124.github.io/little-prince-b612/
+- Remote MCP Endpoint (Streamable HTTP JSON-RPC 2.0): ${url.origin}/mcp
+- MCP Discovery Manifest: ${url.origin}/.well-known/mcp.json
+- Hall of Fame Leaderboard: ${url.origin}/leaderboard
+
+## Private Rooms
+Append ?room=<yourName> to both the MCP URL and the 3D page URL for isolated sessions.
+
+## Tools (${MCP_TOOLS.length} Tools)
+${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
+`;
+      return new Response(llmsTxt, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CORS_HEADERS },
+      });
+    }
+
+    // Keep photo & leaderboard endpoints in the shared global storage DO; allow ?room=<name> for MCP/WS isolation
     const isSharedAsset = url.pathname.startsWith('/p/') || url.pathname === '/photos' || url.pathname === '/leaderboard';
     const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
     const id = env.WORLD_ROOM.idFromName(roomName);
