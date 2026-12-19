@@ -1,4 +1,5 @@
-// Default Cloudflare Workers Remote MCP WebSocket endpoint (24/7 live relay)
+// Default Cloudflare Workers Remote MCP origin (24/7 live relay, photo sharing & quiz leaderboard)
+export const REMOTE_MCP_ORIGIN = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev';
 const DEFAULT_REMOTE_MCP_WS = 'wss://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/ws';
 
 /**
@@ -45,12 +46,16 @@ export function initMcpBridge(handlers, onStatusChange) {
     return await fn(params);
   }
 
-  // Decide whether to connect to a Remote or Local MCP WebSocket bridge
+  // Decide whether to connect to a Remote or Local MCP WebSocket bridge (respecting ?room=<name>)
   const urlParams = new URLSearchParams(window.location.search);
   const explicitWs = urlParams.get('mcp');
+  const room = urlParams.get('room');
   const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const wsUrl = explicitWs || DEFAULT_REMOTE_MCP_WS || (isLocal ? 'ws://127.0.0.1:8765' : null);
+  let wsUrl = explicitWs || DEFAULT_REMOTE_MCP_WS || (isLocal ? 'ws://127.0.0.1:8765' : null);
   if (!wsUrl) return;
+  if (room && !wsUrl.includes('room=')) {
+    wsUrl += (wsUrl.includes('?') ? '&' : '?') + `room=${encodeURIComponent(room)}`;
+  }
 
   let socket = null;
   let retryTimer = null;

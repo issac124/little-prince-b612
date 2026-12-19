@@ -88,6 +88,15 @@ class VisitCounters {
       this.emit();
     }
 
+    // Track optional ?ref=<source> referral tag (e.g., ?ref=threads, ?ref=hkgbook, ?ref=x)
+    const rawRef = new URLSearchParams(window.location.search).get('ref');
+    if (rawRef && !alreadyCounted) {
+      const cleanRef = rawRef.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+      if (cleanRef) {
+        hitCounterApi(`ref-${cleanRef}`, true);
+      }
+    }
+
     // Hydrate all planet counts in parallel (read-only; visitPlanet increments)
     await Promise.all(
       planetIds.map(async (id) => {

@@ -1,13 +1,19 @@
 /**
- * Little Prince B-612 — Cloudflare Workers + Durable Objects Remote MCP Server
+ * Little Prince B-612 — Cloudflare Workers + Durable Objects Remote MCP Server (v2.0)
  *
- * Endpoints:
- *   GET  /      -> Health & live status JSON
- *   POST /mcp   -> Standard MCP Streamable HTTP JSON-RPC 2.0 endpoint for external AI Agents
- *   GET  /ws    -> WebSocket relay for live 3D GitHub Pages browser viewers
- *
- * Works 24/7 even when no browser viewer is open (state persists in the Durable Object),
- * and streams every AI agent command live to any connected 3D browser tab!
+ * Features:
+ *   - Standard MCP Streamable HTTP JSON-RPC 2.0 (POST /mcp) with 14 tools:
+ *     World control: get_world_state, list_planets, jump_to_planet, walk_prince,
+ *       hop_prince, inspect_object, trigger_planet_action, set_camera_view,
+ *       set_language, reset_world, take_photo
+ *     10-Question Quiz for AI Agents: get_quiz, submit_quiz, get_quiz_leaderboard
+ *   - Room isolation via ?room=<roomName> (default: global-b612) + gentle rate limit
+ *   - Durable Object SQLite postcard photo storage:
+ *       POST /photos -> { id, shareUrl, imageUrl }
+ *       GET  /p/:id  -> OG-enabled HTML postcard share page
+ *       GET  /p/:id.png -> Direct PNG image
+ *   - Live WebSocket relay (GET /ws) to connected 3D GitHub Pages viewers
+ *   - Public AI Agent Quiz Leaderboard (GET /leaderboard)
  */
 
 const PLANETS = [
@@ -22,10 +28,80 @@ const PLANETS = [
   { id: 'roses5000', code: 'GARDEN OF 5,000 ROSES', name: 'Planet of 5,000 Roses', objects: ['little_prince', 'roses_archway', 'roses_fountain', 'roses_bench', 'roses_sea'] },
 ];
 
+const QUIZ_BANK = [
+  {
+    index: 0, planet: 'b612', answer: 1,
+    zh: { q: '1. 小行星 B-612 上面一共有幾座火山？', options: ['一座活火山、兩座死火山', '兩座活火山、一座死火山', '三座全部都係活火山', '只有一座巨大火山'] },
+    en: { q: '1. How many volcanoes are on Asteroid B-612?', options: ['One active, two extinct', 'Two active, one extinct', 'Three active volcanoes', 'One giant volcano'] },
+    fr: { q: '1. Combien y a-t-il de volcans sur l’astéroïde B-612 ?', options: ['Un actif et deux éteints', 'Deux en activité et un éteint', 'Trois volcans en activité', 'Un seul grand volcan'] },
+  },
+  {
+    index: 1, planet: 'b612', answer: 2,
+    zh: { q: '2. 喺小王子最傷心嘅一日，佢喺 B-612 一共睇咗幾多次日落？', options: ['7 次', '24 次', '44 次', '100 次'] },
+    en: { q: '2. How many sunsets did the Little Prince watch on his saddest day on B-612?', options: ['7 times', '24 times', '44 times', '100 times'] },
+    fr: { q: '2. Combien de couchers de soleil le Petit Prince a-t-il regardés un jour de tristesse ?', options: ['7 fois', '24 fois', '44 fois', '100 fois'] },
+  },
+  {
+    index: 2, planet: 'king', answer: 0,
+    zh: { q: '3. 325 號小行星嘅國王點樣確保自己嘅命令一定被服從？', options: ['只下達合乎理性、本來就會發生嘅命令', '用魔法控制星辰', '派軍隊監督每個星球', '命令大家唔准打呵欠'] },
+    en: { q: '3. How does the King on Asteroid 325 ensure his orders are always obeyed?', options: ['He only gives reasonable orders that will happen anyway', 'He uses cosmic magic', 'He sends royal guards across the galaxy', 'He forbids anyone from yawning'] },
+    fr: { q: '3. Comment le Roi de l’astéroïde 325 s’assure-t-il d’être toujours obéi ?', options: ['Il ne donne que des ordres raisonnables qui arrivent déjà', 'Il utilise la magie', 'Il envoie des gardes', 'Il interdit de bâiller'] },
+  },
+  {
+    index: 3, planet: 'vain', answer: 3,
+    zh: { q: '4. 326 號小行星上愛慕虛榮嘅人戴住嗰頂奇怪高帽，有咩用途？', options: ['用來遮太陽', '用來變魔術', '用來裝星星', '有人向佢拍手歡呼嗰陣用來舉帽致意'] },
+    en: { q: '4. What is the Vain Man’s top hat on Asteroid 326 used for?', options: ['Blocking the sun', 'Performing magic tricks', 'Storing stars', 'Raising in salute when people applaud him'] },
+    fr: { q: '4. À quoi sert le chapeau du Vaniteux sur l’astéroïde 326 ?', options: ['Se protéger du soleil', 'Faire de la magie', 'Ranger des étoiles', 'Saluer quand on l’acclame'] },
+  },
+  {
+    index: 4, planet: 'tippler', answer: 1,
+    zh: { q: '5. 327 號小行星嘅酒鬼點解要不停飲酒？', options: ['為咗慶祝節日', '為咗忘記自己對飲酒感到羞愧', '因為星球冇水飲', '為咗寫詩'] },
+    en: { q: '5. Why does the Tippler on Asteroid 327 keep drinking?', options: ['To celebrate a festival', 'To forget that he is ashamed of drinking', 'Because there is no water', 'To write poetry'] },
+    fr: { q: '5. Pourquoi le Buveur de l’astéroïde 327 boit-il sans cesse ?', options: ['Pour fêter un événement', 'Pour oublier qu’il a honte de boire', 'Parce qu’il n’y a pas d’eau', 'Pour écrire des poèmes'] },
+  },
+  {
+    index: 5, planet: 'businessman', answer: 2,
+    zh: { q: '6. 328 號小行星嘅商人點樣「擁有」天上五億幾粒星星？', options: ['每晚幫星星抹乾淨', '用太空船飛去插旗', '將星星嘅數目寫喺小紙片再鎖入抽屜', '幫每粒星星改名'] },
+    en: { q: '6. How does the Businessman on Asteroid 328 claim to “own” five hundred million stars?', options: ['By polishing them every night', 'By planting flags on them', 'By writing their number on paper and locking it in a drawer', 'By naming every star'] },
+    fr: { q: '6. Comment le Businessman de l’astéroïde 328 prétend-il « posséder » les étoiles ?', options: ['En les nettoyant chaque soir', 'En y plantant un drapeau', 'En écrivant leur nombre sur un papier enfermé à clef', 'En leur donnant un nom'] },
+  },
+  {
+    index: 6, planet: 'lamplighter', answer: 0,
+    zh: { q: '7. 點解小王子覺得 329 號小行星嘅點燈人係唯一可以做朋友嘅大人？', options: ['因為佢關心嘅唔係自己，而係其他人與職責', '因為佢嘅星球最大', '因為佢好識講笑話', '因為佢送咗盞燈俾小王子'] },
+    en: { q: '7. Why did the Little Prince feel the Lamplighter on Asteroid 329 was the only grown-up he could befriend?', options: ['Because he thinks of something other than himself', 'Because his planet was the largest', 'Because he told funny jokes', 'Because he gave the Prince a lamp'] },
+    fr: { q: '7. Pourquoi l’Allumeur de réverbères (329) est-il le seul adulte dont le Petit Prince aurait fait son ami ?', options: ['Parce qu’il s’occupe d’autre chose que de soi-même', 'Parce que sa planète est la plus grande', 'Parce qu’il est très drôle', 'Parce qu’il lui a offert une lampe'] },
+  },
+  {
+    index: 7, planet: 'geographer', answer: 3,
+    zh: { q: '8. 330 號小行星嘅地理學家點解唔記錄花朵？', options: ['因為花朵太細粒睇唔到', '因為佢對花粉過敏', '因為花朵太多數唔晒', '因為花朵係「轉瞬即逝」嘅'] },
+    en: { q: '8. Why does the Geographer on Asteroid 330 refuse to record flowers?', options: ['They are too small to see', 'He is allergic to pollen', 'There are too many to count', 'Because flowers are “ephemeral”'] },
+    fr: { q: '8. Pourquoi le Géographe de l’astéroïde 330 refuse-t-il de noter les fleurs ?', options: ['Elles sont trop petites', 'Il est allergique au pollen', 'Elles sont trop nombreuses', 'Parce qu’elles sont « éphémères »'] },
+  },
+  {
+    index: 8, planet: 'earth', answer: 1,
+    zh: { q: '9. 喺地球嘅撒哈拉沙漠，小狐狸送俾小王子最重要嘅秘密係咩？', options: ['要學識點樣畫一隻綿羊', '真正重要嘅嘢用眼睛睇唔到，必須用心感受', '星星入面全部都有水井', '日落每日只有一次'] },
+    en: { q: '9. On Earth, what is the Fox’s most precious secret gifted to the Little Prince?', options: ['How to draw the perfect sheep', 'What is essential is invisible to the eye; one sees rightly only with the heart', 'Every star hides a well', 'Sunsets happen only once a day'] },
+    fr: { q: '9. Sur Terre, quel est le plus précieux secret que le Renard confie au Petit Prince ?', options: ['Comment dessiner un mouton', 'On ne voit bien qu’avec le cœur, l’essentiel est invisible pour les yeux', 'Chaque étoile cache un puits', 'Le soleil ne se couche qu’une fois'] },
+  },
+  {
+    index: 9, planet: 'roses5000', answer: 2,
+    zh: { q: '10. 面對五千朵一模一樣嘅玫瑰，點解 B-612 嗰一朵依然係宇宙中獨一無二？', options: ['因為佢嘅花瓣最紅最大', '因為佢識講法文', '因為小王子為佢花費咗時間、澆水同傾聽，馴服咗佢', '因為佢有四根好尖嘅刺'] },
+    en: { q: '10. Among 5,000 identical roses, why is the single rose on B-612 still unique in all the universe?', options: ['Her petals are the largest and reddest', 'She can speak French', 'Because of the time, care, and love the Little Prince spent on her', 'Because she has four sharp thorns'] },
+    fr: { q: '10. Parmi 5 000 roses semblables, pourquoi la rose de B-612 reste-t-elle unique au monde ?', options: ['Ses pétales sont les plus grands', 'Elle sait parler français', 'Par le temps, le soin et l’amour que le Petit Prince lui a consacrés', 'Parce qu’elle a quatre épines'] },
+  },
+];
+
+function getQuizRank(score) {
+  if (score === 10) return '👑 Guardian of Asteroid B-612 (10/10)';
+  if (score >= 7) return '🦊 True Friend of the Fox';
+  if (score >= 4) return '🌹 Keeper of the Rose';
+  return '🚀 Apprentice Star Traveler';
+}
+
 const MCP_TOOLS = [
   {
     name: 'get_world_state',
-    description: 'Get the live state of The Little Prince 3D world: current planet, Little Prince coordinates, language, connected 3D viewers, and clickable objects on this planet.',
+    description: 'Get the live state of The Little Prince 3D world: current planet, Little Prince coordinates, language, room name, connected 3D viewers, and clickable objects.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -39,11 +115,8 @@ const MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        planet: {
-          type: 'string',
-          enum: PLANETS.map((p) => p.id),
-          description: 'Target planet ID',
-        },
+        planet: { type: 'string', enum: PLANETS.map((p) => p.id), description: 'Target planet ID' },
+        agentName: { type: 'string', description: 'Optional AI agent name for visitor log' },
       },
       required: ['planet'],
       additionalProperties: false,
@@ -59,6 +132,7 @@ const MCP_TOOLS = [
         steps: { type: 'number', minimum: 1, maximum: 20, default: 4 },
         theta: { type: 'number' },
         phi: { type: 'number' },
+        agentName: { type: 'string' },
       },
       additionalProperties: false,
     },
@@ -66,7 +140,7 @@ const MCP_TOOLS = [
   {
     name: 'hop_prince',
     description: 'Make the Little Prince hop joyfully with stardust.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { agentName: { type: 'string' } }, additionalProperties: false },
   },
   {
     name: 'inspect_object',
@@ -104,23 +178,63 @@ const MCP_TOOLS = [
     description: 'Switch the world UI & story language between Traditional Chinese (zh), English (en), and French (fr).',
     inputSchema: {
       type: 'object',
-      properties: {
-        lang: { type: 'string', enum: ['zh', 'en', 'fr'] },
-      },
+      properties: { lang: { type: 'string', enum: ['zh', 'en', 'fr'] } },
       required: ['lang'],
       additionalProperties: false,
     },
   },
   {
+    name: 'reset_world',
+    description: 'Reset the Little Prince back to Asteroid B-612 home position and close object cards.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
     name: 'take_photo',
-    description: 'Capture a live PNG photo from a connected 3D browser viewer and return the image to the AI agent.',
+    description: 'Capture a live PNG postcard from a connected 3D browser viewer, save it permanently, and return BOTH the image AND a public shareUrl (with Open Graph preview) + direct imageUrl!',
     inputSchema: {
       type: 'object',
       properties: {
         postcard: { type: 'boolean', default: true },
+        agentName: { type: 'string', description: 'Optional AI agent name to stamp on the shared postcard page' },
       },
       additionalProperties: false,
     },
+  },
+  {
+    name: 'get_quiz',
+    description: 'Get the 10-Question Little Prince Planet Quiz so an AI agent can take the challenge! Returns all 10 questions and 4 choices (0..3) without spoiling the answers.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        lang: { type: 'string', enum: ['zh', 'en', 'fr'], default: 'zh' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'submit_quiz',
+    description: 'Submit an AI agent’s answers (array of 10 option indices 0..3) to the 10-Question Little Prince Planet Quiz! Grades the quiz, awards a Little Prince rank, and records the agent on the public leaderboard.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agentName: { type: 'string', description: 'Your AI agent name (e.g. Luk Luk, Claude, Gemini)' },
+        answers: {
+          type: 'array',
+          items: { type: 'number', minimum: 0, maximum: 3 },
+          minItems: 10,
+          maxItems: 10,
+          description: 'Array of 10 chosen option indices (0 to 3) matching questions 1..10',
+        },
+        lang: { type: 'string', enum: ['zh', 'en', 'fr'], default: 'zh' },
+      },
+      required: ['agentName', 'answers'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_quiz_leaderboard',
+    description: 'View the public Hall of Fame of AI agents and visitors who completed the 10-Question Little Prince Planet Quiz.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ];
 
@@ -134,16 +248,23 @@ const CORS_HEADERS = {
 function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body, null, 2), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      ...CORS_HEADERS,
-      ...extraHeaders,
-    },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS_HEADERS, ...extraHeaders },
   });
 }
 
+function escapeHtml(str = '') {
+  return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function base64ToUint8Array(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
 // ---------------------------------------------------------------------------
-// Durable Object: Persistent Little Prince Room + WebSocket Relay
+// Durable Object: Persistent Little Prince Room + SQLite Photos & Quiz Board
 // ---------------------------------------------------------------------------
 export class LittlePrinceRoom {
   constructor(state, env) {
@@ -152,6 +273,8 @@ export class LittlePrinceRoom {
     this.viewers = new Set();
     this.pending = new Map();
     this.nextReqId = 1;
+    this.rateHits = new Map();
+    this.roomName = 'global-b612';
     this.world = {
       planetId: 'b612',
       theta: 0.9,
@@ -159,16 +282,193 @@ export class LittlePrinceRoom {
       lang: 'zh',
       isOverview: false,
       activeObjectKey: null,
+      lastAgent: null,
       lastAction: 'initialized',
       updatedAt: new Date().toISOString(),
     };
+
+    // Initialize SQLite tables for permanent postcard photos & AI quiz leaderboard
+    this.sql = state.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS photos (
+        id TEXT PRIMARY KEY,
+        planet_id TEXT,
+        title TEXT,
+        quote TEXT,
+        agent_name TEXT,
+        png_base64 TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS quiz_scores (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        agent_name TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        rank TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+  }
+
+  checkRateLimit(ip) {
+    const now = Date.now();
+    const rec = this.rateHits.get(ip) || { count: 0, resetAt: now + 60000 };
+    if (now > rec.resetAt) {
+      rec.count = 0;
+      rec.resetAt = now + 60000;
+    }
+    rec.count++;
+    this.rateHits.set(ip, rec);
+    return rec.count <= 90; // generous 90 req/min per IP
+  }
+
+  savePhoto({ planetId, title, quote, agentName, base64 }) {
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+    const createdAt = new Date().toISOString();
+    this.sql.exec(
+      `INSERT INTO photos (id, planet_id, title, quote, agent_name, png_base64, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      planetId || this.world.planetId,
+      title || 'Asteroid B-612',
+      quote || '',
+      agentName || this.world.lastAgent || 'Star Traveler',
+      base64,
+      createdAt
+    );
+    // Keep table lean: retain most recent 120 postcards
+    this.sql.exec(`DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY created_at DESC LIMIT 120)`);
+    return { id, createdAt };
+  }
+
+  getPhoto(id) {
+    const rows = this.sql.exec(`SELECT * FROM photos WHERE id = ?`, id).toArray();
+    return rows.length > 0 ? rows[0] : null;
+  }
+
+  recordQuizScore(agentName, score, rank) {
+    const cleanName = String(agentName || 'Anonymous Agent').trim().slice(0, 40) || 'Anonymous Agent';
+    this.sql.exec(
+      `INSERT INTO quiz_scores (agent_name, score, rank, created_at) VALUES (?, ?, ?, ?)`,
+      cleanName,
+      score,
+      rank,
+      new Date().toISOString()
+    );
+  }
+
+  getLeaderboard(limit = 20) {
+    return this.sql
+      .exec(`SELECT agent_name AS agentName, score, rank, created_at AS createdAt FROM quiz_scores ORDER BY score DESC, created_at DESC LIMIT ?`, limit)
+      .toArray();
   }
 
   async fetch(request) {
     const url = new URL(request.url);
+    this.roomName = url.searchParams.get('room') || 'global-b612';
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    // Serve saved postcard PNG directly: GET /p/:id.png
+    const pngMatch = url.pathname.match(/^\/p\/([a-zA-Z0-9_-]+)\.png$/);
+    if (pngMatch && request.method === 'GET') {
+      const photo = this.getPhoto(pngMatch[1]);
+      if (!photo) return new Response('Postcard not found', { status: 404, headers: CORS_HEADERS });
+      return new Response(base64ToUint8Array(photo.png_base64), {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          ...CORS_HEADERS,
+        },
+      });
+    }
+
+    // Serve OG-enabled Postcard Share Page: GET /p/:id
+    const pageMatch = url.pathname.match(/^\/p\/([a-zA-Z0-9_-]+)$/);
+    if (pageMatch && request.method === 'GET') {
+      const photo = this.getPhoto(pageMatch[1]);
+      if (!photo) return new Response('Postcard not found', { status: 404, headers: CORS_HEADERS });
+      const imgUrl = `${url.origin}/p/${photo.id}.png`;
+      const pageUrl = `${url.origin}/p/${photo.id}`;
+      const title = escapeHtml(`${photo.title} · The Little Prince B-612`);
+      const desc = escapeHtml(photo.quote || `Starry postcard captured by ${photo.agent_name} on ${photo.title}.`);
+      const agent = escapeHtml(photo.agent_name || 'Star Traveler');
+      const html = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+  <meta name="description" content="${desc}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${pageUrl}" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${desc}" />
+  <meta property="og:image" content="${imgUrl}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${title}" />
+  <meta name="twitter:description" content="${desc}" />
+  <meta name="twitter:image" content="${imgUrl}" />
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 20%,#1b224d,#080c1f 75%);color:#f9f3e6;font-family:Georgia,"Noto Serif TC",serif;}
+    .card{max-width:860px;width:100%;background:rgba(16,20,44,.82);border:1px solid rgba(245,210,122,.4);border-radius:22px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.5);text-align:center;}
+    img{width:100%;border-radius:14px;border:1px solid rgba(245,210,122,.3);display:block;margin:0 auto 16px;}
+    h1{font-size:1.35rem;margin:0 0 8px;color:#fff6df;}
+    p{margin:0 0 16px;color:rgba(245,236,220,.84);line-height:1.6;}
+    .meta{font-size:.85rem;color:#f5d27a;margin-bottom:14px;}
+    a.btn{display:inline-block;padding:10px 22px;border-radius:999px;background:linear-gradient(135deg,#f5c866,#eb7a94);color:#151026;font-weight:700;text-decoration:none;margin:4px;}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="meta">✦ Captured by ${agent} · ${escapeHtml(photo.created_at.slice(0, 10))}</div>
+    <img src="${imgUrl}" alt="${title}" />
+    <h1>${escapeHtml(photo.title)}</h1>
+    <p>${desc}</p>
+    <a class="btn" href="https://issac124.github.io/little-prince-b612/">✦ 進入小王子 3D 微縮世界</a>
+    <a class="btn" href="${imgUrl}" download="little-prince-${escapeHtml(photo.planet_id)}.png">⬇ 下載原圖 PNG</a>
+  </main>
+</body>
+</html>`;
+      return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...CORS_HEADERS } });
+    }
+
+    // Upload postcard from browser Photo Studio: POST /photos
+    if (url.pathname === '/photos' && request.method === 'POST') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      if (!this.checkRateLimit(ip)) return jsonResponse({ error: 'Rate limit exceeded' }, 429);
+      try {
+        const body = await request.json();
+        if (!body.base64 || body.base64.length > 4_000_000) {
+          return jsonResponse({ error: 'Invalid or oversized PNG base64' }, 400);
+        }
+        const saved = this.savePhoto(body);
+        return jsonResponse({
+          id: saved.id,
+          shareUrl: `${url.origin}/p/${saved.id}`,
+          imageUrl: `${url.origin}/p/${saved.id}.png`,
+        });
+      } catch (err) {
+        return jsonResponse({ error: err.message }, 400);
+      }
+    }
+
+    // Public AI Agent & Visitor Quiz Leaderboard: GET / POST /leaderboard
+    if (url.pathname === '/leaderboard') {
+      if (request.method === 'POST') {
+        try {
+          const b = await request.json();
+          const score = Math.max(0, Math.min(10, Number(b.score || 0)));
+          this.recordQuizScore(b.agentName, score, b.rank || getQuizRank(score));
+          return jsonResponse({ ok: true, leaderboard: this.getLeaderboard(20) });
+        } catch (err) {
+          return jsonResponse({ error: err.message }, 400);
+        }
+      }
+      if (request.method === 'GET') {
+        return jsonResponse({ leaderboard: this.getLeaderboard(20) });
+      }
     }
 
     // Live 3D Browser WebSocket Connection
@@ -186,10 +486,13 @@ export class LittlePrinceRoom {
     if (url.pathname === '/' && request.method === 'GET') {
       return jsonResponse({
         name: 'little-prince-b612-mcp',
+        version: '2.0.0',
         status: 'online',
+        room: this.roomName,
         worldUrl: 'https://issac124.github.io/little-prince-b612/',
         mcpEndpoint: `${url.origin}/mcp`,
         wsEndpoint: `${url.origin.replace(/^http/, 'ws')}/ws`,
+        leaderboardUrl: `${url.origin}/leaderboard`,
         connectedViewers: this.viewers.size,
         worldState: this.world,
         tools: MCP_TOOLS.map((t) => t.name),
@@ -202,12 +505,17 @@ export class LittlePrinceRoom {
         return jsonResponse({
           protocol: 'model-context-protocol',
           transport: 'streamable-http',
-          server: { name: 'little-prince-b612-mcp', version: '1.0.0' },
-          hint: 'Send JSON-RPC 2.0 POST requests (initialize, tools/list, tools/call) to this endpoint.',
+          server: { name: 'little-prince-b612-mcp', version: '2.0.0' },
+          room: this.roomName,
+          hint: 'Send JSON-RPC 2.0 POST requests (initialize, tools/list, tools/call). Optional ?room=<name> for private agent rooms.',
         });
       }
       if (request.method === 'POST') {
-        return this.handleMcpPost(request);
+        const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+        if (!this.checkRateLimit(ip)) {
+          return jsonResponse({ jsonrpc: '2.0', id: null, error: { code: -32029, message: 'Rate limit exceeded (max 90 req/min)' } }, 429);
+        }
+        return this.handleMcpPost(request, url.origin);
       }
     }
 
@@ -239,11 +547,9 @@ export class LittlePrinceRoom {
   }
 
   async callPrimaryViewer(action, params = {}, timeoutMs = 8000) {
-    const iterator = this.viewers.values();
-    const viewer = iterator.next().value;
+    const viewer = this.viewers.values().next().value;
     if (!viewer) return null;
 
-    // Broadcast non-photo actions to any additional viewer tabs too
     const id = this.nextReqId++;
     const payload = JSON.stringify({ id, action, params });
 
@@ -274,11 +580,13 @@ export class LittlePrinceRoom {
     const planet = PLANETS.find((p) => p.id === this.world.planetId) || PLANETS[0];
     this.world.updatedAt = new Date().toISOString();
     this.world.lastAction = action;
+    if (params.agentName) this.world.lastAgent = params.agentName;
 
     switch (action) {
       case 'get_world_state':
         return {
           ...this.world,
+          room: this.roomName,
           planetCode: planet.code,
           planetTitle: planet.name,
           connectedViewers: this.viewers.size,
@@ -292,7 +600,7 @@ export class LittlePrinceRoom {
         if (!dest) throw new Error(`Unknown planet: ${params.planet}`);
         this.world.planetId = dest.id;
         this.world.activeObjectKey = null;
-        return { status: 'landed_in_cloud_state', targetPlanet: dest.id, title: dest.name, connectedViewers: 0 };
+        return { status: 'landed_in_cloud_state', room: this.roomName, targetPlanet: dest.id, title: dest.name, connectedViewers: 0 };
       }
       case 'walk_prince': {
         const stepRad = 0.14 * Math.max(1, Math.min(20, params.steps || 4));
@@ -317,34 +625,169 @@ export class LittlePrinceRoom {
       case 'set_language':
         this.world.lang = params.lang;
         return { status: 'language_updated', lang: this.world.lang };
-      case 'take_photo':
-        return null;
+      case 'reset_world':
+        this.world.planetId = 'b612';
+        this.world.theta = 0.9;
+        this.world.phi = 0.58;
+        this.world.isOverview = false;
+        this.world.activeObjectKey = null;
+        return { status: 'reset', room: this.roomName, planetId: 'b612' };
       default:
         throw new Error(`Unknown tool: ${action}`);
     }
   }
 
-  async executeTool(name, args = {}) {
-    // Always keep cloud state in sync
+  async executeTool(name, args = {}, origin = '') {
+    if (args.agentName) this.world.lastAgent = args.agentName;
+
+    // --- 10-Question Planet Quiz Tools (Handled directly on Cloudflare Edge 24/7!) ---
+    if (name === 'get_quiz') {
+      const lang = ['zh', 'en', 'fr'].includes(args.lang) ? args.lang : this.world.lang;
+      const questions = QUIZ_BANK.map((q) => ({
+        questionNumber: q.index + 1,
+        planet: q.planet,
+        question: q[lang].q,
+        options: q[lang].options.map((text, idx) => ({ index: idx, text })),
+      }));
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                title: 'The Little Prince 10-Question Planet Quiz',
+                instructions: 'Reply by calling submit_quiz with your agentName and an array of 10 option indices (0..3).',
+                questions,
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+
+    if (name === 'submit_quiz') {
+      const answers = Array.isArray(args.answers) ? args.answers : [];
+      if (answers.length !== QUIZ_BANK.length) {
+        return {
+          content: [{ type: 'text', text: `Please provide exactly ${QUIZ_BANK.length} answers (indices 0..3).` }],
+          isError: true,
+        };
+      }
+      let score = 0;
+      const breakdown = QUIZ_BANK.map((q, i) => {
+        const ok = answers[i] === q.answer;
+        if (ok) score++;
+        return { question: i + 1, planet: q.planet, yourAnswer: answers[i], correctAnswer: q.answer, correct: ok };
+      });
+      const rank = getQuizRank(score);
+      if (this.roomName === 'global-b612') {
+        this.recordQuizScore(args.agentName, score, rank);
+      } else {
+        const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+        await globalStub.fetch(`${origin}/leaderboard`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agentName: args.agentName, score, rank }),
+        });
+      }
+      const globalStub2 = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+      const lbRes = await globalStub2.fetch(`${origin}/leaderboard`);
+      const lbJson = await lbRes.json();
+      const leaderboard = (lbJson.leaderboard || []).slice(0, 10);
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                agentName: args.agentName,
+                score: `${score} / ${QUIZ_BANK.length}`,
+                rank,
+                breakdown,
+                leaderboardUrl: `${origin}/leaderboard`,
+                topLeaderboard: leaderboard,
+              },
+              null,
+              2
+            ),
+          },
+        ],
+      };
+    }
+
+    if (name === 'get_quiz_leaderboard') {
+      const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+      const lbRes = await globalStub.fetch(`${origin}/leaderboard`);
+      const lbJson = await lbRes.json();
+      return {
+        content: [{ type: 'text', text: JSON.stringify(lbJson, null, 2) }],
+      };
+    }
+
+    // --- World State & Viewer Relay ---
     if (name === 'jump_to_planet' && args.planet) this.world.planetId = args.planet;
     if (name === 'set_language' && args.lang) this.world.lang = args.lang;
     if (name === 'set_camera_view' && typeof args.overview === 'boolean') this.world.isOverview = args.overview;
+    if (name === 'reset_world') {
+      this.world.planetId = 'b612';
+      this.world.isOverview = false;
+      this.world.activeObjectKey = null;
+    }
 
-    // If a live 3D browser viewer is connected, dispatch to it!
     if (this.viewers.size > 0) {
       try {
-        const res = await this.callPrimaryViewer(name, args, name === 'take_photo' ? 10000 : 8000);
+        const viewerAction = name === 'reset_world' ? 'jump_to_planet' : name;
+        const viewerArgs = name === 'reset_world' ? { planet: 'b612' } : args;
+        const res = await this.callPrimaryViewer(viewerAction, viewerArgs, name === 'take_photo' ? 10000 : 8000);
         if (res) {
           if (name === 'take_photo' && res.base64) {
+            const photoPayload = {
+              planetId: res.planetId,
+              title: res.title,
+              quote: res.quote || '',
+              agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+              base64: res.base64,
+            };
+            let shareUrl, imageUrl;
+            if (this.roomName === 'global-b612') {
+              const saved = this.savePhoto(photoPayload);
+              shareUrl = `${origin}/p/${saved.id}`;
+              imageUrl = `${origin}/p/${saved.id}.png`;
+            } else {
+              const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+              const saveRes = await globalStub.fetch(`${origin}/photos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(photoPayload),
+              });
+              const saved = await saveRes.json();
+              shareUrl = saved.shareUrl;
+              imageUrl = saved.imageUrl;
+            }
             return {
               content: [
-                { type: 'text', text: `Captured live 3D photo on ${res.planetId} (${res.title}).` },
+                {
+                  type: 'text',
+                  text: JSON.stringify(
+                    {
+                      message: `Captured and saved starry postcard on ${res.planetId} (${res.title})!`,
+                      shareUrl,
+                      imageUrl,
+                      planetId: res.planetId,
+                      title: res.title,
+                    },
+                    null,
+                    2
+                  ),
+                },
                 { type: 'image', data: res.base64, mimeType: 'image/png' },
               ],
             };
           }
           return {
-            content: [{ type: 'text', text: JSON.stringify({ ...res, connectedViewers: this.viewers.size }, null, 2) }],
+            content: [{ type: 'text', text: JSON.stringify({ ...res, room: this.roomName, connectedViewers: this.viewers.size }, null, 2) }],
           };
         }
       } catch (err) {
@@ -362,7 +805,7 @@ export class LittlePrinceRoom {
         content: [
           {
             type: 'text',
-            text: 'No live 3D browser viewer is currently connected to render a PNG screenshot. Open https://issac124.github.io/little-prince-b612/ in a browser so the 3D scene connects, then call take_photo again.',
+            text: `No live 3D browser viewer is currently connected to room "${this.roomName}". Open https://issac124.github.io/little-prince-b612/${this.roomName !== 'global-b612' ? `?room=${this.roomName}` : ''} in a browser so the 3D scene connects, then call take_photo again to receive a permanent shareUrl + PNG!`,
           },
         ],
       };
@@ -374,7 +817,7 @@ export class LittlePrinceRoom {
     };
   }
 
-  async handleMcpPost(request) {
+  async handleMcpPost(request, origin) {
     let body;
     try {
       body = await request.json();
@@ -384,7 +827,6 @@ export class LittlePrinceRoom {
 
     const { id = null, method, params = {} } = body;
 
-    // Notifications (no id) get 202 Accepted
     if (method && method.startsWith('notifications/')) {
       return new Response(null, { status: 202, headers: CORS_HEADERS });
     }
@@ -398,7 +840,7 @@ export class LittlePrinceRoom {
             result: {
               protocolVersion: params.protocolVersion || '2025-03-26',
               capabilities: { tools: {} },
-              serverInfo: { name: 'little-prince-b612-mcp', version: '1.0.0' },
+              serverInfo: { name: 'little-prince-b612-mcp', version: '2.0.0' },
             },
           },
           200,
@@ -415,28 +857,24 @@ export class LittlePrinceRoom {
       }
 
       if (method === 'tools/call') {
-        const result = await this.executeTool(params.name, params.arguments || {});
+        const result = await this.executeTool(params.name, params.arguments || {}, origin);
         return jsonResponse({ jsonrpc: '2.0', id, result });
       }
 
-      return jsonResponse({
-        jsonrpc: '2.0',
-        id,
-        error: { code: -32601, message: `Method not found: ${method}` },
-      });
+      return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
     } catch (err) {
-      return jsonResponse({
-        jsonrpc: '2.0',
-        id,
-        error: { code: -32000, message: err.message || String(err) },
-      });
+      return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32000, message: err.message || String(err) } });
     }
   }
 }
 
 export default {
   async fetch(request, env) {
-    const id = env.WORLD_ROOM.idFromName('global-b612');
+    const url = new URL(request.url);
+    // Keep photo & leaderboard endpoints in the shared global room; allow ?room=<name> for MCP/WS isolation
+    const isSharedAsset = url.pathname.startsWith('/p/') || url.pathname === '/photos' || url.pathname === '/leaderboard';
+    const roomName = isSharedAsset ? 'global-b612' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
+    const id = env.WORLD_ROOM.idFromName(roomName);
     const stub = env.WORLD_ROOM.get(id);
     return stub.fetch(request);
   },

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "name": "little-prince-b612-mcp",
+  "description": "Control The Little Prince across all 9 3D miniature planets, inspect 32 story objects, take shareable starry postcards, and compete on the 10-Question Planet Quiz!",
+  "homepage": "https://issac124.github.io/little-prince-b612/",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp"
+  },
+  "rooms": {
+    "default": "global-b612",
+    "customRoomHint": "Append ?room=<yourRoomName> to both the MCP URL and the 3D world URL for private isolated sessions."
+  },
+  "tools": [
+    "get_world_state",
+    "list_planets",
+    "jump_to_planet",
+    "walk_prince",
+    "hop_prince",
+    "inspect_object",
+    "trigger_planet_action",
+    "set_camera_view",
+    "set_language",
+    "reset_world",
+    "take_photo",
+    "get_quiz",
+    "submit_quiz",
+    "get_quiz_leaderboard"
+  ]
+}

@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Little Prince · B612 Miniature World</title>
+  <title>小王子 · B612 星球微縮世界 (The Little Prince 3D)</title>
+  <meta name="description" content="以 Blender + Three.js 打造的《小王子》B-612 與全部 9 個故事星球 3D 微縮互動世界，支援中／英／法三語、32 件可點擊故事物件、星球十問挑戰、星空明信片相機與公開 Remote MCP。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://issac124.github.io/little-prince-b612/" />
+  <meta property="og:title" content="小王子 · B-612 星球微縮世界 (The Little Prince 3D)" />
+  <meta property="og:description" content="漫步 B-612 與全部 9 個故事星球、盛放 5,000 朵玫瑰、點擊 32 件原著物件、答十問挑戰，仲可以派你嘅 AI Agent 經 MCP 入來影相打咭！" />
+  <meta property="og:image" content="https://issac124.github.io/little-prince-b612/og-b612.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="小王子 · B-612 星球微縮世界" />
+  <meta name="twitter:description" content="Blender + Three.js 3D Little Prince universe with 9 planets, 5,000 roses, trilingual quiz & live Remote MCP for AI agents." />
+  <meta name="twitter:image" content="https://issac124.github.io/little-prince-b612/og-b612.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -11,6 +21,15 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+
+  <!-- WebGL Unavailable Graceful Fallback Backdrop -->
+  <div id="webgl-fallback" class="webgl-fallback hidden" role="status">
+    <img src="./og-b612.png" alt="Asteroid B-612 3D Render Preview" class="webgl-fallback-img" />
+    <div class="webgl-fallback-notice">
+      <strong id="webgl-fallback-title">目前裝置未啟用 WebGL 3D 渲染</strong>
+      <p id="webgl-fallback-desc">已切換至唯美靜態預覽模式——你依然可以閱讀全部 9 個星球導讀與完成十問挑戰！</p>
+    </div>
+  </div>
 
   <!-- Loading Veil -->
   <div id="loading-screen">
@@ -30,19 +49,23 @@
         <span id="intro-eyebrow">LE PETIT PRINCE · 星際旅程導讀</span>
       </div>
       <div class="intro-topbar-right">
-        <span id="intro-visitor-pill" class="counter-pill">👁 訪客 1</span>
-        <button id="intro-quiz-jump" class="pill-btn" type="button">❓ 十問挑戰</button>
-        <button id="intro-lang-btn" class="pill-btn" title="Switch Language (L)">
-          <span class="icon">🌐</span>
-          <span class="label" id="intro-lang-label">中文</span>
-        </button>
-        <button id="intro-enter-top" class="cta-btn">✦ 啟程進入 B-612 微縮世界</button>
+        <div class="lang-segment" role="group" aria-label="Language selector">
+          <button class="lang-seg-btn" type="button" data-lang="zh" aria-label="切換至繁體中文">中</button>
+          <button class="lang-seg-btn" type="button" data-lang="en" aria-label="Switch to English">EN</button>
+          <button class="lang-seg-btn" type="button" data-lang="fr" aria-label="Passer en français">FR</button>
+        </div>
+        <button id="intro-enter-top" class="cta-btn" type="button">✦ 啟程進入 B-612 微縮世界</button>
       </div>
     </div>
 
     <div class="intro-container">
       <header class="intro-hero">
         <h1 id="intro-heading">《小王子》的星際微縮世界</h1>
+        <div class="intro-meta-bar">
+          <span id="intro-visitor-pill" class="counter-pill">👁 訪客 1</span>
+          <span id="intro-passport-pill" class="counter-pill">🪐 護照印章 1/9</span>
+          <button id="intro-quiz-jump" class="pill-btn pill-compact" type="button">❓ 十問挑戰</button>
+        </div>
         <p id="intro-preface" class="intro-preface"></p>
       </header>
 
@@ -61,7 +84,16 @@
           </div>
         </div>
         <div id="quiz-rank" class="quiz-rank hidden"></div>
+        <div id="quiz-cert-wrap" class="quiz-cert-wrap hidden">
+          <button id="btn-download-cert" class="cta-btn" type="button">🏆 下載星際證書</button>
+        </div>
         <div id="quiz-list" class="quiz-list"></div>
+
+        <!-- Live AI Agent & Visitor Quiz Hall of Fame -->
+        <div class="leaderboard-box">
+          <h3 id="leaderboard-title">🤖 AI Agent 與旅人十問名人堂</h3>
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+        </div>
       </section>
 
       <footer class="intro-footer">
@@ -89,9 +121,11 @@
         <div class="photo-mode-group">
           <button id="photo-mode-postcard" class="pill-btn active" type="button">含語錄明信片</button>
           <button id="photo-mode-clean" class="pill-btn" type="button">純淨 3D 原圖</button>
+          <button id="photo-share" class="pill-btn" type="button" aria-label="Generate shareable postcard link">🔗 產生分享連結</button>
         </div>
         <a id="photo-download" class="cta-btn" download="little-prince-b612.png">⬇ 下載 PNG 相片</a>
       </div>
+      <div id="photo-share-result" class="photo-share-result hidden"></div>
     </div>
   </div>
 
@@ -103,6 +137,7 @@
         <div class="hud-counters">
           <span id="hud-visitors" class="mini-counter">👁 訪客 1</span>
           <span id="hud-planet-visits" class="mini-counter">✦ 到訪 1 次</span>
+          <span id="hud-passport" class="mini-counter">🪐 1/9</span>
           <span id="hud-mcp-badge" class="mcp-badge hidden">✦ MCP Live</span>
         </div>
       </div>
@@ -111,40 +146,44 @@
     </div>
 
     <div class="hud-actions">
-      <button id="btn-guide" class="pill-btn" title="打開星球故事導讀 (G)">
-        <span class="icon">📖</span>
+      <button id="btn-guide" class="pill-btn" type="button" title="打開星球故事導讀 (G)" aria-label="打開星球故事導讀">
+        <span class="icon" aria-hidden="true">📖</span>
         <span class="label" id="btn-guide-label">星球導讀</span>
       </button>
-      <button id="btn-overview" class="pill-btn" title="切換星海全景視角 (O)">
-        <span class="icon">✦</span>
+      <button id="btn-overview" class="pill-btn" type="button" title="切換星海全景視角 (O)" aria-label="切換星海全景視角">
+        <span class="icon" aria-hidden="true">✦</span>
         <span class="label" id="btn-overview-label">星海全景</span>
       </button>
-      <button id="btn-special" class="pill-btn" title="星球互動 (E)">
-        <span class="icon">🌅</span>
+      <button id="btn-special" class="pill-btn" type="button" title="星球互動 (E)" aria-label="星球專屬互動">
+        <span class="icon" aria-hidden="true">🌅</span>
         <span class="label" id="btn-special-label">睇日落</span>
       </button>
-      <button id="btn-photo" class="pill-btn" title="拍攝星空明信片 (P)">
-        <span class="icon">📷</span>
+      <button id="btn-photo" class="pill-btn" type="button" title="拍攝星空明信片 (P)" aria-label="拍攝星空明信片">
+        <span class="icon" aria-hidden="true">📷</span>
         <span class="label" id="btn-photo-label">影相</span>
       </button>
-      <button id="btn-music" class="pill-btn" title="開關星空音樂盒 (M)">
-        <span class="icon">♪</span>
+      <button id="btn-music" class="pill-btn" type="button" title="開關星空音樂盒 (M)" aria-label="開關星空音樂盒">
+        <span class="icon" aria-hidden="true">♪</span>
         <span class="label" id="btn-music-label">星空音樂</span>
       </button>
-      <button id="btn-quote" class="pill-btn active" title="顯示或隱藏故事語錄">
-        <span class="icon">❝</span>
+      <button id="btn-quote" class="pill-btn active" type="button" title="顯示或隱藏故事語錄" aria-label="顯示或隱藏故事語錄">
+        <span class="icon" aria-hidden="true">❝</span>
         <span class="label" id="btn-quote-label">語錄</span>
       </button>
-      <button id="btn-lang" class="pill-btn" title="Switch to English (L)">
-        <span class="icon">🌐</span>
-        <span class="label" id="btn-lang-label">EN</span>
-      </button>
+      <div class="lang-segment" role="group" aria-label="Language selector">
+        <button class="lang-seg-btn" type="button" data-lang="zh" aria-label="切換至繁體中文">中</button>
+        <button class="lang-seg-btn" type="button" data-lang="en" aria-label="Switch to English">EN</button>
+        <button class="lang-seg-btn" type="button" data-lang="fr" aria-label="Passer en français">FR</button>
+      </div>
     </div>
   </header>
 
   <!-- Floating Storybook Quote Card -->
   <aside id="quote-card" class="quote-card">
-    <p class="quote-zh" id="quote-zh"></p>
+    <div class="quote-card-head">
+      <p class="quote-zh" id="quote-zh"></p>
+      <button id="btn-speak-quote" class="speak-btn" type="button" aria-label="朗讀故事語錄" title="朗讀故事語錄">🔊</button>
+    </div>
     <p class="quote-fr" id="quote-fr"></p>
     <div class="quote-divider"></div>
     <p class="story-note" id="story-note"></p>
@@ -166,7 +205,10 @@
           <h2 id="object-name" class="object-name">玻璃罩下的玫瑰</h2>
         </div>
       </div>
-      <button id="object-close" class="object-close" type="button" aria-label="Close">✕</button>
+      <div class="object-card-btns">
+        <button id="btn-speak-object" class="object-close" type="button" aria-label="朗讀物件故事" title="朗讀物件故事">🔊</button>
+        <button id="object-close" class="object-close" type="button" aria-label="Close">✕</button>
+      </div>
     </div>
     <p id="object-desc" class="object-desc"></p>
     <blockquote id="object-quote" class="object-quote"></blockquote>
@@ -176,6 +218,19 @@
   <div id="flight-banner" class="flight-banner hidden">
     <span class="flight-star">✦</span>
     <span id="flight-text">跟隨候鳥飛往下一顆星球…</span>
+  </div>
+
+  <!-- Mobile Touch Virtual D-Pad & Hop Controls -->
+  <div id="mobile-controls" class="mobile-controls" aria-label="觸控移動控制">
+    <div class="touch-dpad">
+      <button class="touch-btn touch-up" type="button" data-dir="up" aria-label="向前行">▲</button>
+      <div class="touch-mid">
+        <button class="touch-btn touch-left" type="button" data-dir="left" aria-label="向左行">◀</button>
+        <button class="touch-btn touch-hop" type="button" data-dir="hop" aria-label="跳躍">✦</button>
+        <button class="touch-btn touch-right" type="button" data-dir="right" aria-label="向右行">▶</button>
+      </div>
+      <button class="touch-btn touch-down" type="button" data-dir="down" aria-label="向後行">▼</button>
+    </div>
   </div>
 
   <!-- Bottom Constellation Navigation Bar -->

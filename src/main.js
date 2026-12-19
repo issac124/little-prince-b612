@@ -11,7 +11,8 @@ import { OBJECT_INFO, resolveObjectInfoKey } from './objectInfo.js';
 import { QUIZ_UI, QUIZ_QUESTIONS } from './quizData.js';
 import { visitCounters } from './counters.js';
 import { captureWorldPhoto } from './photoStudio.js';
-import { initMcpBridge } from './mcpBridge.js';
+import { generateCertificatePng } from './certificate.js';
+import { initMcpBridge, REMOTE_MCP_ORIGIN } from './mcpBridge.js';
 import { musicBox } from './audio.js';
 
 // ---------------------------------------------------------------------------
@@ -72,10 +73,44 @@ const photoModePostcard = document.getElementById('photo-mode-postcard');
 const photoModeClean = document.getElementById('photo-mode-clean');
 const photoDownload = document.getElementById('photo-download');
 
+const webglFallback = document.getElementById('webgl-fallback');
+const webglFallbackTitle = document.getElementById('webgl-fallback-title');
+const webglFallbackDesc = document.getElementById('webgl-fallback-desc');
+const introPassportPill = document.getElementById('intro-passport-pill');
+const hudPassport = document.getElementById('hud-passport');
+const quizCertWrap = document.getElementById('quiz-cert-wrap');
+const btnDownloadCert = document.getElementById('btn-download-cert');
+const leaderboardTitle = document.getElementById('leaderboard-title');
+const leaderboardList = document.getElementById('leaderboard-list');
+const photoShareBtn = document.getElementById('photo-share');
+const photoShareResult = document.getElementById('photo-share-result');
+const btnSpeakQuote = document.getElementById('btn-speak-quote');
+const btnSpeakObject = document.getElementById('btn-speak-object');
+const mobileControls = document.getElementById('mobile-controls');
+
 let lastPhotoPostcardUrl = '';
 let lastPhotoCleanUrl = '';
 let photoUsePostcard = true;
 const quizAnswers = {};
+
+// 9-Planet Passport Stamp persistence
+const PASSPORT_KEY = 'lp_passport_stamps_v1';
+let stampedPlanets = new Set(['b612']);
+try {
+  const savedStamps = JSON.parse(localStorage.getItem(PASSPORT_KEY) || '["b612"]');
+  if (Array.isArray(savedStamps)) stampedPlanets = new Set(savedStamps);
+} catch {
+  // ignore
+}
+function stampPlanet(planetId) {
+  stampedPlanets.add(planetId);
+  try {
+    localStorage.setItem(PASSPORT_KEY, JSON.stringify([...stampedPlanets]));
+  } catch {
+    // ignore
+  }
+  updatePassportUI();
+}
 const btnOverviewLabel = document.getElementById('btn-overview-label');
 const btnSpecial = document.getElementById('btn-special');
 const btnSpecialLabel = document.getElementById('btn-special-label');
@@ -105,17 +140,21 @@ const T = () => UI_TEXT[currentLang];
 const PText = (p) => p[currentLang];
 
 // ---------------------------------------------------------------------------
-// Renderer, Scene, Camera, Post-Processing
+// WebGL Availability Check + Renderer, Scene, Camera, Post-Processing
 // ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-container.appendChild(renderer.domElement);
+function detectWebGL() {
+  try {
+    const test = document.createElement('canvas');
+    return Boolean(window.WebGLRenderingContext && (test.getContext('webgl2') || test.getContext('webgl')));
+  } catch {
+    return false;
+  }
+}
+
+let hasWebGL = detectWebGL();
+let renderer = null;
+let controls = null;
+let composer = null;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x0c112b, 0.0065);
@@ -123,25 +162,50 @@ scene.fog = new THREE.FogExp2(0x0c112b, 0.0065);
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 450);
 camera.position.set(5.8, 4.2, 6.2);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.minDistance = 3.2;
-controls.maxDistance = 68;
-controls.rotateSpeed = 0.72;
-controls.panSpeed = 0.6;
+if (hasWebGL) {
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
 
-// Post-processing (soft dreamy storybook bloom)
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.42, // strength
-  0.65, // radius
-  0.76  // threshold
-);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 68;
+    controls.rotateSpeed = 0.72;
+    controls.panSpeed = 0.6;
+
+    // Post-processing (soft dreamy storybook bloom)
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.42,
+      0.65,
+      0.76
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } catch (err) {
+    console.warn('WebGL init failed, switching to static fallback:', err);
+    hasWebGL = false;
+    renderer = null;
+    controls = null;
+    composer = null;
+  }
+}
+
+function activateWebGLFallback() {
+  if (webglFallback) webglFallback.classList.remove('hidden');
+  if (loadingScreen) loadingScreen.classList.add('fade-out');
+}
 
 // ---------------------------------------------------------------------------
 // Storybook Starry Twilight Sky Dome (GLSL Shader)
@@ -832,6 +896,7 @@ function getIdealCameraForPlanet(idx) {
 }
 
 function snapCameraToPlanet(idx) {
+  if (!controls) return;
   const { pos, target } = getIdealCameraForPlanet(idx);
   camera.position.copy(pos);
   controls.target.copy(target);
@@ -888,7 +953,6 @@ function renderIntroGuide() {
   introEpilogue.textContent = content.epilogue;
   introEnterTop.textContent = content.enterBtn;
   introEnterBottom.textContent = content.enterBottomBtn;
-  introLangLabel.textContent = T().langShort;
 
   introCards.innerHTML = '';
   content.planets.forEach((item) => {
@@ -977,8 +1041,10 @@ function renderQuiz() {
   if (answered === QUIZ_QUESTIONS.length) {
     quizRankEl.textContent = qu.rankTitle(score);
     quizRankEl.classList.remove('hidden');
+    if (quizCertWrap) quizCertWrap.classList.remove('hidden');
   } else {
     quizRankEl.classList.add('hidden');
+    if (quizCertWrap) quizCertWrap.classList.toggle('hidden', stampedPlanets.size < PLANETS.length);
   }
 
   quizListEl.innerHTML = '';
@@ -1028,6 +1094,58 @@ function renderQuiz() {
 
     quizListEl.appendChild(card);
   });
+}
+
+function updatePassportUI() {
+  const count = stampedPlanets.size;
+  const total = PLANETS.length;
+  if (introPassportPill) introPassportPill.textContent = T().passportLabel(count, total);
+  if (hudPassport) hudPassport.textContent = `🪐 ${count}/${total}`;
+  document.querySelectorAll('.planet-node').forEach((btn, idx) => {
+    btn.classList.toggle('stamped', stampedPlanets.has(PLANETS[idx].id));
+  });
+  if (quizCertWrap && count >= total) quizCertWrap.classList.remove('hidden');
+}
+
+async function loadLeaderboard() {
+  if (!leaderboardList) return;
+  try {
+    const res = await fetch(`${REMOTE_MCP_ORIGIN}/leaderboard`);
+    if (!res.ok) return;
+    const json = await res.json();
+    const list = json.leaderboard || [];
+    if (list.length === 0) {
+      leaderboardList.innerHTML = `<span class="quiz-sub">${T().leaderboardEmpty}</span>`;
+      return;
+    }
+    leaderboardList.innerHTML = list
+      .slice(0, 12)
+      .map(
+        (row, idx) =>
+          `<span class="lb-item"><span>#${idx + 1} ${row.agentName}</span><span class="lb-score">${row.score}/10</span></span>`
+      )
+      .join('');
+  } catch {
+    leaderboardList.innerHTML = `<span class="quiz-sub">${T().leaderboardEmpty}</span>`;
+  }
+}
+
+// Trilingual Web Speech API Story Narration
+function speakStoryText(text, btnEl) {
+  if (!('speechSynthesis' in window)) return;
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    document.querySelectorAll('.speak-btn, #btn-speak-object').forEach((b) => b.classList.remove('speaking'));
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = currentLang === 'fr' ? 'fr-FR' : currentLang === 'en' ? 'en-US' : 'zh-HK';
+  utter.rate = 0.96;
+  if (btnEl) btnEl.classList.add('speaking');
+  utter.onend = () => {
+    if (btnEl) btnEl.classList.remove('speaking');
+  };
+  window.speechSynthesis.speak(utter);
 }
 
 function updateCounterUI() {
@@ -1102,6 +1220,11 @@ function takePhotoSnapshot({ showModal = true, postcard = true } = {}) {
   if (showModal && photoModal) {
     photoUsePostcard = postcard;
     updatePhotoPreviewMode();
+    if (photoShareResult) {
+      photoShareResult.classList.add('hidden');
+      photoShareResult.textContent = '';
+    }
+    if (photoShareBtn) photoShareBtn.textContent = T().photoShare;
     photoModal.classList.remove('hidden');
   }
 
@@ -1109,6 +1232,7 @@ function takePhotoSnapshot({ showModal = true, postcard = true } = {}) {
   return {
     planetId: p.id,
     title: pt.title,
+    quote: pt.quote,
     dataUrl: chosenUrl,
     base64: chosenUrl.split(',')[1],
   };
@@ -1133,16 +1257,25 @@ function applyLanguage() {
   if (photoModalTitle) photoModalTitle.textContent = t.photoModalTitle;
   if (photoModePostcard) photoModePostcard.textContent = t.photoPostcard;
   if (photoModeClean) photoModeClean.textContent = t.photoClean;
+  if (photoShareBtn) photoShareBtn.textContent = t.photoShare;
   if (photoDownload) photoDownload.textContent = `⬇ ${t.photoDownload}`;
   if (hudMcpBadge) hudMcpBadge.textContent = `✦ ${t.mcpReady}`;
+  if (btnDownloadCert) btnDownloadCert.textContent = t.certBtn;
+  if (leaderboardTitle) leaderboardTitle.textContent = t.leaderboardTitle;
+  if (webglFallbackTitle) webglFallbackTitle.textContent = t.webglFallbackTitle;
+  if (webglFallbackDesc) webglFallbackDesc.textContent = t.webglFallbackDesc;
   btnMusicLabel.textContent = t.musicBtn;
   btnMusic.title = t.musicTitle;
   btnQuoteLabel.textContent = t.quoteBtn;
   btnQuote.title = t.quoteTitle;
-  btnLangLabel.textContent = t.langShort;
-  btnLang.title = t.langTitle;
-  if (introLangBtn) introLangBtn.title = t.langTitle;
   if (controlsHint) controlsHint.innerHTML = t.controlsHtml;
+
+  // Highlight active language in all segmented 中 | EN | FR switchers
+  document.querySelectorAll('.lang-seg-btn').forEach((btn) => {
+    const isAct = btn.dataset.lang === currentLang;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-pressed', String(isAct));
+  });
 
   // Update bottom constellation dock labels
   document.querySelectorAll('.planet-node').forEach((btn, idx) => {
@@ -1157,6 +1290,7 @@ function applyLanguage() {
   renderQuiz();
   selectPlanetUI(currentPlanetIndex);
   updateCounterUI();
+  updatePassportUI();
   if (activeObjectKey) showObjectCard(activeObjectKey);
 }
 
@@ -1296,11 +1430,120 @@ btnQuote.addEventListener('click', () => {
   btnQuote.classList.toggle('active', !collapsed);
 });
 
-btnLang.addEventListener('click', toggleLanguage);
+document.querySelectorAll('.lang-seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const chosen = btn.dataset.lang;
+    if (LANGS.includes(chosen) && chosen !== currentLang) {
+      currentLang = chosen;
+      localStorage.setItem('lp_lang', currentLang);
+      applyLanguage();
+    }
+  });
+});
 if (btnGuide) btnGuide.addEventListener('click', openIntro);
-if (introLangBtn) introLangBtn.addEventListener('click', toggleLanguage);
 if (introEnterTop) introEnterTop.addEventListener('click', () => closeIntro());
 if (introEnterBottom) introEnterBottom.addEventListener('click', () => closeIntro(0));
+if (btnDownloadCert) {
+  btnDownloadCert.addEventListener('click', () => {
+    let score = 0;
+    QUIZ_QUESTIONS.forEach((item, idx) => {
+      if (quizAnswers[idx] === item.answer) score++;
+    });
+    const qu = QUIZ_UI[currentLang];
+    const t = T();
+    const url = generateCertificatePng({
+      title: t.certTitle,
+      subtitle: t.certSub,
+      rank: qu.rankTitle(score),
+      scoreText: qu.scoreLabel(score, Object.keys(quizAnswers).length, QUIZ_QUESTIONS.length),
+      stampsCount: stampedPlanets.size,
+      totalPlanets: PLANETS.length,
+      lang: currentLang,
+    });
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `little-prince-certificate-${currentLang}.png`;
+    a.click();
+  });
+}
+if (btnSpeakQuote) {
+  btnSpeakQuote.addEventListener('click', () => {
+    const pt = PText(PLANETS[currentPlanetIndex]);
+    speakStoryText(`${pt.title}。${pt.quote} ${pt.storyNote}`, btnSpeakQuote);
+  });
+}
+if (btnSpeakObject) {
+  btnSpeakObject.addEventListener('click', () => {
+    if (!activeObjectKey || !OBJECT_INFO[activeObjectKey]) return;
+    const loc = OBJECT_INFO[activeObjectKey][currentLang];
+    speakStoryText(`${loc.name}。${loc.desc} ${loc.quote}`, btnSpeakObject);
+  });
+}
+if (photoShareBtn) {
+  photoShareBtn.addEventListener('click', async () => {
+    const url = photoUsePostcard ? lastPhotoPostcardUrl : lastPhotoCleanUrl;
+    if (!url) return;
+    photoShareBtn.textContent = T().photoSharing;
+    photoShareBtn.disabled = true;
+    try {
+      const p = PLANETS[currentPlanetIndex];
+      const pt = PText(p);
+      const res = await fetch(`${REMOTE_MCP_ORIGIN}/photos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planetId: p.id,
+          title: pt.title,
+          quote: pt.quote,
+          agentName: 'Web Visitor',
+          base64: url.split(',')[1],
+        }),
+      });
+      const json = await res.json();
+      if (json.shareUrl) {
+        try {
+          await navigator.clipboard.writeText(json.shareUrl);
+        } catch {
+          // ignore clipboard permission errors
+        }
+        photoShareBtn.textContent = T().photoCopied;
+        if (photoShareResult) {
+          photoShareResult.innerHTML = `✦ <a href="${json.shareUrl}" target="_blank" rel="noopener">${json.shareUrl}</a>`;
+          photoShareResult.classList.remove('hidden');
+        }
+      }
+    } catch {
+      photoShareBtn.textContent = T().photoShare;
+    } finally {
+      photoShareBtn.disabled = false;
+    }
+  });
+}
+
+// Mobile Touch D-Pad & Hop Controls
+if (mobileControls) {
+  const dirToKey = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
+  mobileControls.querySelectorAll('.touch-btn').forEach((btn) => {
+    const dir = btn.dataset.dir;
+    if (dir === 'hop') {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!flight.active && princeState.hopY <= 0.001) {
+          princeState.hopVel = 3.2;
+          musicBox.playHopSparkle();
+        }
+      });
+    } else {
+      const code = dirToKey[dir];
+      const press = (e) => { e.preventDefault(); keys[code] = true; };
+      const release = () => { keys[code] = false; };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    }
+  });
+}
 if (introQuizJump && introQuizSection) {
   introQuizJump.addEventListener('click', () => {
     introQuizSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1376,11 +1619,12 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let pointerDownPos = { x: 0, y: 0 };
 
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  pointerDownPos = { x: e.clientX, y: e.clientY };
-});
+if (renderer) {
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
 
-renderer.domElement.addEventListener('pointermove', (e) => {
+  renderer.domElement.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
@@ -1446,13 +1690,14 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
   // 2. Otherwise click a distant planet to jump there!
   const hits = raycaster.intersectObjects(clickableMeshes, false);
-  if (hits.length > 0) {
-    const idx = hits[0].object.userData.planetIndex;
-    if (idx !== currentPlanetIndex || isOverview) {
-      jumpToPlanet(idx);
+    if (hits.length > 0) {
+      const idx = hits[0].object.userData.planetIndex;
+      if (idx !== currentPlanetIndex || isOverview) {
+        jumpToPlanet(idx);
+      }
     }
-  }
-});
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Animation Loop
@@ -1661,6 +1906,7 @@ function animate() {
       birdFlock.visible = false;
       flightBanner.classList.add('hidden');
       visitCounters.visitPlanet(dest.id);
+      stampPlanet(dest.id);
       updateCounterUI();
     }
   } else if (littlePrince) {
@@ -1744,8 +1990,8 @@ window.addEventListener('resize', () => {
   const h = window.innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-  composer.setSize(w, h);
+  if (renderer) renderer.setSize(w, h);
+  if (composer) composer.setSize(w, h);
 });
 
 // Clean helper hook for testing/inspection
@@ -1912,10 +2158,14 @@ initMcpBridge(
     },
     take_photo: ({ postcard = true } = {}) => {
       closeIntro();
+      if (!hasWebGL || !composer || !renderer) {
+        throw new Error('WebGL 3D renderer is unavailable in this browser tab.');
+      }
       const shot = takePhotoSnapshot({ showModal: false, postcard });
       return {
         planetId: shot.planetId,
         title: shot.title,
+        quote: shot.quote,
         base64: shot.base64,
       };
     },
@@ -1925,11 +2175,23 @@ initMcpBridge(
   }
 );
 
-loadAllAssets().then(() => {
+if (hasWebGL) {
+  loadAllAssets()
+    .then(() => {
+      visitCounters.init(PLANETS.map((p) => p.id));
+      visitCounters.visitPlanet(PLANETS[0].id);
+      stampPlanet(PLANETS[0].id);
+      loadLeaderboard();
+      animate();
+    })
+    .catch((err) => {
+      console.error('Failed to load Little Prince world:', err);
+      activateWebGLFallback();
+      visitCounters.init(PLANETS.map((p) => p.id));
+      loadLeaderboard();
+    });
+} else {
+  activateWebGLFallback();
   visitCounters.init(PLANETS.map((p) => p.id));
-  visitCounters.visitPlanet(PLANETS[0].id);
-  animate();
-}).catch((err) => {
-  console.error('Failed to load Little Prince world:', err);
-  loadingStatus.textContent = T().loadingError;
-});
+  loadLeaderboard();
+}
