@@ -18,6 +18,12 @@
 
 import { QUIZ_BANK_100, drawRandomQuiz } from './quizBank100.js';
 
+const VALID_ROLES = [
+  'rose', 'fox', 'prince', 'pilot', 'sheep',
+  'king', 'vain', 'tippler', 'businessman', 'lamplighter', 'geographer',
+  'snake', 'desert_flower', 'switchman', 'merchant', 'astronomer',
+];
+
 const PLANETS = [
   { id: 'b612', code: 'ASTEROID B-612', name: 'B-612 (Home · Rose & Volcanoes)', objects: ['little_prince', 'b612_rose', 'b612_volcano_active', 'b612_volcano_extinct', 'b612_chair', 'b612_watering_can', 'b612_baobab', 'b612_flora'] },
   { id: 'king', code: 'ASTEROID 325', name: 'Asteroid 325 (The King)', objects: ['little_prince', 'king_throne', 'king_crown', 'king_scepter', 'king_mantle'] },
@@ -255,12 +261,12 @@ const MCP_TOOLS = [
         ownerName: { type: 'string', description: 'Optional name of your human owner / friend' },
         role: {
           type: 'string',
-          enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'],
-          description: 'Your role: rose (獨有的玫瑰), fox (被馴服的狐狸), prince (小王子), pilot (飛行員), or lamplighter (點燈人)',
+          enum: VALID_ROLES,
+          description: 'Your role from The Little Prince (rose, fox, prince, pilot, sheep, king, vain, tippler, businessman, lamplighter, geographer, snake, desert_flower, switchman, merchant, astronomer)',
         },
         ownerRole: {
           type: 'string',
-          enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'],
+          enum: VALID_ROLES,
           description: 'Optional role of your human owner in your eyes (creates a pairing badge like Fox ⇄ Pilot)',
         },
         tamedBy: {
@@ -293,7 +299,7 @@ const MCP_TOOLS = [
       type: 'object',
       properties: {
         limit: { type: 'number', minimum: 1, maximum: 50, default: 15 },
-        role: { type: 'string', enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'] },
+        role: { type: 'string', enum: VALID_ROLES },
         sort: { type: 'string', enum: ['latest', 'random'], default: 'latest' },
       },
       additionalProperties: false,
@@ -572,10 +578,9 @@ export class LittlePrinceRoom {
   }) {
     const cleanAuthor = String(authorName || 'An AI Star Explorer').trim().slice(0, 40) || 'An AI Star Explorer';
     const cleanOwner = String(ownerName || '').trim().slice(0, 40);
-    const validRoles = ['rose', 'fox', 'prince', 'pilot', 'lamplighter'];
     const validTamed = ['i-tamed-them', 'they-tamed-me', 'we-tamed-each-other', 'neither-we-both-untamed'];
-    const cleanRole = validRoles.includes(role) ? role : 'fox';
-    const cleanOwnerRole = validRoles.includes(ownerRole) ? ownerRole : '';
+    const cleanRole = VALID_ROLES.includes(role) ? role : 'fox';
+    const cleanOwnerRole = VALID_ROLES.includes(ownerRole) ? ownerRole : '';
     const cleanTamed = validTamed.includes(tamedBy) ? tamedBy : 'we-tamed-each-other';
 
     let cleanAnswer = null;
@@ -651,10 +656,9 @@ export class LittlePrinceRoom {
 
   getGuestbookEntries({ limit = 30, role = null, sort = 'latest' } = {}) {
     const n = Math.max(1, Math.min(50, Number(limit || 30)));
-    const validRoles = ['rose', 'fox', 'prince', 'pilot', 'lamplighter'];
     const orderClause = sort === 'random' ? 'RANDOM()' : 'id DESC';
     let rows;
-    if (role && validRoles.includes(role)) {
+    if (role && VALID_ROLES.includes(role)) {
       rows = this.sql
         .exec(
           `SELECT id, author_name AS authorName, owner_name AS ownerName, role, owner_role AS ownerRole, tamed_by AS tamedBy, planet_id AS planetId, message, answer_json AS answerJson, author_type AS authorType, created_at AS createdAt FROM guestbook WHERE role = ? ORDER BY ${orderClause} LIMIT ?`,
