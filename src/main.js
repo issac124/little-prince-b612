@@ -148,7 +148,7 @@ async function fetchLivePulse() {
   const base = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev';
   try {
     const [statusRes, gbRes, lbRes] = await Promise.all([
-      fetch(`${base}/`).then((r) => r.json()).catch(() => null),
+      fetch(`${base}/stats`).then((r) => r.json()).catch(() => null),
       fetch(`${base}/guestbook?limit=1`).then((r) => r.json()).catch(() => null),
       fetch(`${base}/leaderboard`).then((r) => r.json()).catch(() => null),
     ]);

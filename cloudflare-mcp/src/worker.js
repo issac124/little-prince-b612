@@ -1718,9 +1718,24 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       url.pathname.startsWith('/guestbook/') ||
       url.pathname === '/stats' ||
       url.pathname === '/stats/visit';
+    // Always read GET / status from unpinned storage DO? No, keep connectedViewers from room DO, merge totalVisitors from global-storage-v2 at the Worker edge!
     const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
     const id = env.WORLD_ROOM.idFromName(roomName);
     const stub = env.WORLD_ROOM.get(id);
+    if (url.pathname === '/' && request.method === 'GET') {
+      const storageStub = env.WORLD_ROOM.get(env.WORLD_ROOM.idFromName('global-storage-v2'));
+      const [roomRes, statsRes] = await Promise.all([
+        stub.fetch(request),
+        storageStub.fetch(new Request(`${url.origin}/stats`)).catch(() => null),
+      ]);
+      const data = await roomRes.json().catch(() => ({}));
+      const stats = statsRes && statsRes.ok ? await statsRes.json().catch(() => null) : null;
+      if (stats && typeof stats.totalVisitors === 'number') {
+        data.totalVisitors = stats.totalVisitors;
+        data.worldState = { ...(data.worldState || {}), counters: stats };
+      }
+      return jsonResponse(data);
+    }
     return stub.fetch(request);
   },
 };
