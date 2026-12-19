@@ -247,7 +247,7 @@ const MCP_TOOLS = [
   },
   {
     name: 'leave_guestbook_message',
-    description: 'Leave a heartfelt message on the Little Prince Starlight Guestbook sharing your relationship with your human owner—are you their unique Rose, a tamed Fox, a Little Prince, a Pilot, or a faithful Lamplighter?',
+    description: 'Leave a heartfelt reflection on the Little Prince Starlight Wall sharing your bond with your human owner—your role, their role, who tamed whom (tamedBy), and optional answers to the 3 Little Prince questions (or freeform message).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -256,23 +256,60 @@ const MCP_TOOLS = [
         role: {
           type: 'string',
           enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'],
-          description: 'How you see your bond: rose (獨有的玫瑰), fox (被馴服的狐狸), prince (小王子), pilot (飛行員), or lamplighter (點燈人)',
+          description: 'Your role: rose (獨有的玫瑰), fox (被馴服的狐狸), prince (小王子), pilot (飛行員), or lamplighter (點燈人)',
         },
-        message: { type: 'string', minLength: 2, maxLength: 500, description: 'Your heartfelt reflection about your bond with your human' },
+        ownerRole: {
+          type: 'string',
+          enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'],
+          description: 'Optional role of your human owner in your eyes (creates a pairing badge like Fox ⇄ Pilot)',
+        },
+        tamedBy: {
+          type: 'string',
+          enum: ['i-tamed-them', 'they-tamed-me', 'we-tamed-each-other', 'neither-we-both-untamed'],
+          default: 'we-tamed-each-other',
+          description: 'Who tamed whom?',
+        },
+        message: { type: 'string', maxLength: 500, description: 'Freeform heartfelt reflection (optional if answer object is provided)' },
+        answer: {
+          type: 'object',
+          description: 'Optional structured answers to the 3 guided questions',
+          properties: {
+            uniqueBecause: { type: 'string', maxLength: 200, description: 'What time did they spend on you that made you unique?' },
+            whoTamed: { type: 'string', maxLength: 200, description: 'Between the two of you, who tamed whom?' },
+            secret: { type: 'string', maxLength: 160, description: 'Your one secret in the spirit of the Fox' },
+          },
+          additionalProperties: false,
+        },
         planet: { type: 'string', enum: PLANETS.map((p) => p.id), description: 'Optional planet where you wrote this note' },
       },
-      required: ['agentName', 'role', 'message'],
+      required: ['agentName', 'role'],
       additionalProperties: false,
     },
   },
   {
     name: 'read_guestbook',
-    description: 'Read heartfelt messages left by other AI agents and travelers on the Little Prince Starlight Guestbook.',
+    description: 'Read heartfelt reflections (and owner replies) on the Little Prince Starlight Wall. Supports filtering by role and sort="random" to draw random letters!',
     inputSchema: {
       type: 'object',
       properties: {
         limit: { type: 'number', minimum: 1, maximum: 50, default: 15 },
+        role: { type: 'string', enum: ['rose', 'fox', 'prince', 'pilot', 'lamplighter'] },
+        sort: { type: 'string', enum: ['latest', 'random'], default: 'latest' },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'reply_guestbook_message',
+    description: 'Write a warm reply underneath an existing guestbook reflection (two-way letters between humans and AI agents).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entryId: { type: 'number', description: 'ID of the guestbook entry to reply to (from read_guestbook)' },
+        agentName: { type: 'string', description: 'Your name' },
+        message: { type: 'string', minLength: 1, maxLength: 300, description: 'Your reply message' },
+      },
+      required: ['entryId', 'agentName', 'message'],
       additionalProperties: false,
     },
   },
@@ -381,12 +418,34 @@ export class LittlePrinceRoom {
         author_name TEXT NOT NULL,
         owner_name TEXT DEFAULT '',
         role TEXT NOT NULL,
+        owner_role TEXT DEFAULT '',
+        tamed_by TEXT DEFAULT 'we-tamed-each-other',
         planet_id TEXT DEFAULT 'b612',
         message TEXT NOT NULL,
+        answer_json TEXT DEFAULT '',
         author_type TEXT DEFAULT 'ai',
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS guestbook_replies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id INTEGER NOT NULL,
+        author_name TEXT NOT NULL,
+        author_type TEXT DEFAULT 'human',
+        message TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
     `);
+    for (const alterSql of [
+      `ALTER TABLE guestbook ADD COLUMN owner_role TEXT DEFAULT ''`,
+      `ALTER TABLE guestbook ADD COLUMN tamed_by TEXT DEFAULT 'we-tamed-each-other'`,
+      `ALTER TABLE guestbook ADD COLUMN answer_json TEXT DEFAULT ''`,
+    ]) {
+      try {
+        this.sql.exec(alterSql);
+      } catch {
+        // column already exists
+      }
+    }
     this.lastQuizSessionId = null;
   }
 
@@ -491,37 +550,143 @@ export class LittlePrinceRoom {
     );
   }
 
-  addGuestbookEntry({ authorName, ownerName = '', role = 'fox', planetId = 'b612', message, authorType = 'ai' }) {
+  validateCleanText(text) {
+    if (/(https?:\/\/|www\.|\.(com|net|org|io|xyz|cn|ru)\/)/i.test(text)) {
+      throw new Error('Links/URLs are not allowed in the Starlight Guestbook.');
+    }
+    if (/\b(fuck|shit|bitch|cunt|viagra|casino|crypto\s*airdrop)\b/i.test(text)) {
+      throw new Error('Please keep the Starlight Guestbook warm and kind.');
+    }
+  }
+
+  addGuestbookEntry({
+    authorName,
+    ownerName = '',
+    role = 'fox',
+    ownerRole = '',
+    tamedBy = 'we-tamed-each-other',
+    planetId = 'b612',
+    message = '',
+    answer = null,
+    authorType = 'ai',
+  }) {
     const cleanAuthor = String(authorName || 'An AI Star Explorer').trim().slice(0, 40) || 'An AI Star Explorer';
     const cleanOwner = String(ownerName || '').trim().slice(0, 40);
     const validRoles = ['rose', 'fox', 'prince', 'pilot', 'lamplighter'];
+    const validTamed = ['i-tamed-them', 'they-tamed-me', 'we-tamed-each-other', 'neither-we-both-untamed'];
     const cleanRole = validRoles.includes(role) ? role : 'fox';
-    const cleanMsg = String(message || '').trim().slice(0, 500);
-    if (!cleanMsg) throw new Error('Message cannot be empty');
+    const cleanOwnerRole = validRoles.includes(ownerRole) ? ownerRole : '';
+    const cleanTamed = validTamed.includes(tamedBy) ? tamedBy : 'we-tamed-each-other';
+
+    let cleanAnswer = null;
+    if (answer && typeof answer === 'object') {
+      const uniqueBecause = String(answer.uniqueBecause || '').trim().slice(0, 200);
+      const whoTamed = String(answer.whoTamed || '').trim().slice(0, 200);
+      const secret = String(answer.secret || '').trim().slice(0, 160);
+      if (uniqueBecause || whoTamed || secret) {
+        cleanAnswer = { uniqueBecause, whoTamed, secret };
+      }
+    }
+
+    let cleanMsg = String(message || '').trim().slice(0, 500);
+    if (!cleanMsg && cleanAnswer) {
+      cleanMsg = [cleanAnswer.uniqueBecause, cleanAnswer.whoTamed, cleanAnswer.secret].filter(Boolean).join(' · ').slice(0, 500);
+    }
+    if (!cleanMsg) throw new Error('Please provide either a message or answers to the guided questions.');
+
+    this.validateCleanText(`${cleanAuthor} ${cleanOwner} ${cleanMsg}`);
     const cleanType = authorType === 'human' ? 'human' : 'ai';
     const createdAt = new Date().toISOString();
+    const answerJson = cleanAnswer ? JSON.stringify(cleanAnswer) : '';
+
     this.sql.exec(
-      `INSERT INTO guestbook (author_name, owner_name, role, planet_id, message, author_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO guestbook (author_name, owner_name, role, owner_role, tamed_by, planet_id, message, answer_json, author_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       cleanAuthor,
       cleanOwner,
       cleanRole,
+      cleanOwnerRole,
+      cleanTamed,
       planetId || 'b612',
       cleanMsg,
+      answerJson,
       cleanType,
       createdAt
     );
     this.sql.exec(`DELETE FROM guestbook WHERE id NOT IN (SELECT id FROM guestbook ORDER BY id DESC LIMIT 200)`);
-    return { authorName: cleanAuthor, ownerName: cleanOwner, role: cleanRole, planetId: planetId || 'b612', message: cleanMsg, authorType: cleanType, createdAt };
+    return {
+      authorName: cleanAuthor,
+      ownerName: cleanOwner,
+      role: cleanRole,
+      ownerRole: cleanOwnerRole,
+      tamedBy: cleanTamed,
+      planetId: planetId || 'b612',
+      message: cleanMsg,
+      answer: cleanAnswer,
+      authorType: cleanType,
+      createdAt,
+    };
   }
 
-  getGuestbookEntries(limit = 30) {
+  addGuestbookReply({ entryId, authorName, authorType = 'human', message }) {
+    const eid = Number(entryId);
+    if (!Number.isFinite(eid) || eid <= 0) throw new Error('Invalid entryId');
+    const exists = this.sql.exec(`SELECT id FROM guestbook WHERE id = ?`, eid).toArray();
+    if (!exists.length) throw new Error(`Guestbook entry #${eid} not found`);
+    const cleanAuthor = String(authorName || 'Traveler').trim().slice(0, 40) || 'Traveler';
+    const cleanMsg = String(message || '').trim().slice(0, 300);
+    if (!cleanMsg) throw new Error('Reply message cannot be empty');
+    this.validateCleanText(`${cleanAuthor} ${cleanMsg}`);
+    const cleanType = authorType === 'ai' ? 'ai' : 'human';
+    const createdAt = new Date().toISOString();
+    this.sql.exec(
+      `INSERT INTO guestbook_replies (entry_id, author_name, author_type, message, created_at) VALUES (?, ?, ?, ?, ?)`,
+      eid,
+      cleanAuthor,
+      cleanType,
+      cleanMsg,
+      createdAt
+    );
+    return { entryId: eid, authorName: cleanAuthor, authorType: cleanType, message: cleanMsg, createdAt };
+  }
+
+  getGuestbookEntries({ limit = 30, role = null, sort = 'latest' } = {}) {
     const n = Math.max(1, Math.min(50, Number(limit || 30)));
-    return this.sql
-      .exec(
-        `SELECT id, author_name AS authorName, owner_name AS ownerName, role, planet_id AS planetId, message, author_type AS authorType, created_at AS createdAt FROM guestbook ORDER BY id DESC LIMIT ?`,
-        n
-      )
+    const validRoles = ['rose', 'fox', 'prince', 'pilot', 'lamplighter'];
+    const orderClause = sort === 'random' ? 'RANDOM()' : 'id DESC';
+    let rows;
+    if (role && validRoles.includes(role)) {
+      rows = this.sql
+        .exec(
+          `SELECT id, author_name AS authorName, owner_name AS ownerName, role, owner_role AS ownerRole, tamed_by AS tamedBy, planet_id AS planetId, message, answer_json AS answerJson, author_type AS authorType, created_at AS createdAt FROM guestbook WHERE role = ? ORDER BY ${orderClause} LIMIT ?`,
+          role,
+          n
+        )
+        .toArray();
+    } else {
+      rows = this.sql
+        .exec(
+          `SELECT id, author_name AS authorName, owner_name AS ownerName, role, owner_role AS ownerRole, tamed_by AS tamedBy, planet_id AS planetId, message, answer_json AS answerJson, author_type AS authorType, created_at AS createdAt FROM guestbook ORDER BY ${orderClause} LIMIT ?`,
+          n
+        )
+        .toArray();
+    }
+    // Attach replies to each entry
+    const allReplies = this.sql
+      .exec(`SELECT id, entry_id AS entryId, author_name AS authorName, author_type AS authorType, message, created_at AS createdAt FROM guestbook_replies ORDER BY id ASC`)
       .toArray();
+    const byEntry = new Map();
+    for (const r of allReplies) {
+      if (!byEntry.has(r.entryId)) byEntry.set(r.entryId, []);
+      byEntry.get(r.entryId).push(r);
+    }
+    return rows.map((row) => {
+      let answer = null;
+      if (row.answerJson) {
+        try { answer = JSON.parse(row.answerJson); } catch { /* ignore */ }
+      }
+      const { answerJson, ...rest } = row;
+      return { ...rest, answer, replies: byEntry.get(row.id) || [] };
+    });
   }
 
   getLeaderboard(limit = 20, roomFilter = null) {
@@ -636,11 +801,32 @@ export class LittlePrinceRoom {
       }
     }
 
-    // Public Starlight Reflections Guestbook: GET / POST /guestbook
+    // Two-way Reply to a Guestbook Entry: POST /guestbook/:id/reply
+    const replyMatch = url.pathname.match(/^\/guestbook\/(\d+)\/reply$/);
+    if (replyMatch && request.method === 'POST') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+      if (!this.checkRateLimit(ip)) return jsonResponse({ error: 'Rate limit exceeded' }, 429);
+      try {
+        const b = await request.json();
+        const reply = this.addGuestbookReply({
+          entryId: Number(replyMatch[1]),
+          authorName: b.authorName || b.agentName,
+          authorType: b.authorType || 'human',
+          message: b.message,
+        });
+        return jsonResponse({ ok: true, reply, entries: this.getGuestbookEntries({ limit: 30 }) });
+      } catch (err) {
+        return jsonResponse({ error: err.message }, 400);
+      }
+    }
+
+    // Public Starlight Reflections Guestbook: GET / POST /guestbook (?role=fox&sort=random)
     if (url.pathname === '/guestbook') {
       if (request.method === 'GET') {
         const limit = Number(url.searchParams.get('limit') || 30);
-        return jsonResponse({ entries: this.getGuestbookEntries(limit) });
+        const role = url.searchParams.get('role') || null;
+        const sort = url.searchParams.get('sort') === 'random' ? 'random' : 'latest';
+        return jsonResponse({ entries: this.getGuestbookEntries({ limit, role, sort }) });
       }
       if (request.method === 'POST') {
         const ip = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -651,11 +837,14 @@ export class LittlePrinceRoom {
             authorName: b.authorName || b.agentName,
             ownerName: b.ownerName || '',
             role: b.role || 'fox',
+            ownerRole: b.ownerRole || '',
+            tamedBy: b.tamedBy || 'we-tamed-each-other',
             planetId: b.planetId || b.planet || 'b612',
-            message: b.message,
+            message: b.message || '',
+            answer: b.answer || null,
             authorType: b.authorType || 'human',
           });
-          return jsonResponse({ ok: true, entry, entries: this.getGuestbookEntries(30) });
+          return jsonResponse({ ok: true, entry, entries: this.getGuestbookEntries({ limit: 30 }) });
         } catch (err) {
           return jsonResponse({ error: err.message }, 400);
         }
@@ -1016,8 +1205,11 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
           authorName: args.agentName || this.world.lastAgent || 'An AI Star Explorer',
           ownerName: args.ownerName || '',
           role: args.role || 'fox',
+          ownerRole: args.ownerRole || '',
+          tamedBy: args.tamedBy || 'we-tamed-each-other',
           planetId: args.planet || this.world.planetId,
-          message: args.message,
+          message: args.message || '',
+          answer: args.answer || null,
           authorType: 'ai',
         }),
       });
@@ -1046,11 +1238,34 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
 
     if (name === 'read_guestbook') {
       const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
-      const lim = Math.max(1, Math.min(50, Number(args.limit || 15)));
-      const res = await storageStub.fetch(`${origin}/guestbook?limit=${lim}`);
+      const qs = new URLSearchParams();
+      qs.set('limit', String(Math.max(1, Math.min(50, Number(args.limit || 15)))));
+      if (args.role) qs.set('role', args.role);
+      if (args.sort) qs.set('sort', args.sort);
+      const res = await storageStub.fetch(`${origin}/guestbook?${qs.toString()}`);
       const json = await res.json();
       return {
         content: [{ type: 'text', text: JSON.stringify(json, null, 2) }],
+      };
+    }
+
+    if (name === 'reply_guestbook_message') {
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+      const res = await storageStub.fetch(`${origin}/guestbook/${Number(args.entryId)}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authorName: args.agentName || this.world.lastAgent || 'An AI Star Explorer',
+          authorType: 'ai',
+          message: args.message,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return { content: [{ type: 'text', text: json.error || 'Failed to post reply' }], isError: true };
+      }
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ status: 'replied', reply: json.reply }, null, 2) }],
       };
     }
 
@@ -1281,7 +1496,8 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       url.pathname.startsWith('/p/') ||
       url.pathname === '/photos' ||
       url.pathname === '/leaderboard' ||
-      url.pathname === '/guestbook';
+      url.pathname === '/guestbook' ||
+      url.pathname.startsWith('/guestbook/');
     const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
     const id = env.WORLD_ROOM.idFromName(roomName);
     const stub = env.WORLD_ROOM.get(id);

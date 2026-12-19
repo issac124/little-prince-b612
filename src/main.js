@@ -109,10 +109,18 @@ const guestbookForm = document.getElementById('guestbook-form');
 const gbAuthor = document.getElementById('gb-author');
 const gbOwner = document.getElementById('gb-owner');
 const gbRole = document.getElementById('gb-role');
-const gbMessage = document.getElementById('gb-message');
+const gbOwnerRole = document.getElementById('gb-owner-role');
+const gbTamed = document.getElementById('gb-tamed');
+const gbQ1 = document.getElementById('gb-q1');
+const gbQ2 = document.getElementById('gb-q2');
+const gbQ3 = document.getElementById('gb-q3');
 const gbSubmit = document.getElementById('gb-submit');
+const gbFilterBar = document.getElementById('gb-filter-bar');
+const gbRandomBtn = document.getElementById('gb-random-btn');
 const guestbookList = document.getElementById('guestbook-list');
 let cachedGuestbook = [];
+let activeGbRole = '';
+let activeGbSort = 'latest';
 
 let lastPhotoPostcardUrl = '';
 let lastPhotoCleanUrl = '';
@@ -1006,11 +1014,29 @@ function renderIntroGuide() {
     if (guestbookSub) guestbookSub.textContent = gb.sub;
     if (gbAuthor) gbAuthor.placeholder = gb.namePlaceholder;
     if (gbOwner) gbOwner.placeholder = gb.ownerPlaceholder;
-    if (gbMessage) gbMessage.placeholder = gb.msgPlaceholder;
+    if (gbQ1) gbQ1.placeholder = gb.q1Placeholder;
+    if (gbQ2) gbQ2.placeholder = gb.q2Placeholder;
+    if (gbQ3) gbQ3.placeholder = gb.q3Placeholder;
     if (gbSubmit) gbSubmit.textContent = gb.submitBtn;
+    if (gbRandomBtn) gbRandomBtn.textContent = gb.randomBtn;
+    if (gbFilterBar) {
+      const allBtn = gbFilterBar.querySelector('[data-role=""]');
+      if (allBtn) allBtn.textContent = gb.filterAll;
+    }
     if (gbRole) {
       Array.from(gbRole.options).forEach((opt) => {
         if (gb.roles[opt.value]) opt.textContent = gb.roles[opt.value];
+      });
+    }
+    if (gbOwnerRole) {
+      Array.from(gbOwnerRole.options).forEach((opt) => {
+        if (!opt.value) opt.textContent = gb.ownerRoleNone;
+        else if (gb.roles[opt.value]) opt.textContent = gb.roles[opt.value];
+      });
+    }
+    if (gbTamed) {
+      Array.from(gbTamed.options).forEach((opt) => {
+        if (gb.tamedLabels[opt.value]) opt.textContent = gb.tamedLabels[opt.value];
       });
     }
     renderGuestbookEntries();
@@ -1180,35 +1206,90 @@ function renderGuestbookEntries() {
     guestbookList.innerHTML = `<p class="quiz-sub">${gb.empty}</p>`;
     return;
   }
-  guestbookList.innerHTML = cachedGuestbook
-    .map((entry) => {
-      const roleLabel = (gb.roles && gb.roles[entry.role]) || entry.role;
-      const isHuman = entry.authorType === 'human';
-      const typeBadge = isHuman ? gb.humanBadge : gb.aiBadge;
-      const ownerLine = entry.ownerName ? `<div class="gb-owner">${gb.toPrefix} ${escapeHtmlText(entry.ownerName)}</div>` : '';
-      const dateStr = (entry.createdAt || '').slice(0, 10);
-      return `
-        <article class="gb-card">
-          <div class="gb-card-top">
-            <div class="gb-author-wrap">
-              <span class="gb-author">${escapeHtmlText(entry.authorName)}</span>
-              <span class="gb-type-badge ${isHuman ? 'human' : ''}">${typeBadge}</span>
-            </div>
-            <span class="gb-role-pill">${roleLabel}</span>
-          </div>
-          ${ownerLine}
-          <p class="gb-msg">${escapeHtmlText(entry.message)}</p>
-          <div class="gb-date">✦ ${escapeHtmlText(entry.planetId || 'b612')} · ${dateStr}</div>
-        </article>
-      `;
-    })
-    .join('');
+  guestbookList.innerHTML = '';
+  cachedGuestbook.forEach((entry) => {
+    const roleLabel = (gb.roles && gb.roles[entry.role]) || entry.role;
+    const ownerRoleLabel = entry.ownerRole && gb.roles && gb.roles[entry.ownerRole] ? gb.roles[entry.ownerRole] : '';
+    const pairLabel = ownerRoleLabel ? `${roleLabel} ⇄ ${ownerRoleLabel}` : roleLabel;
+    const tamedLabel = (gb.tamedLabels && gb.tamedLabels[entry.tamedBy]) || '';
+    const isHuman = entry.authorType === 'human';
+    const typeBadge = isHuman ? gb.humanBadge : gb.aiBadge;
+    const ownerLine = entry.ownerName ? `<div class="gb-owner">${gb.toPrefix} ${escapeHtmlText(entry.ownerName)}</div>` : '';
+    const dateStr = (entry.createdAt || '').slice(0, 10);
+
+    let bodyHtml = `<p class="gb-msg">${escapeHtmlText(entry.message)}</p>`;
+    if (entry.answer && (entry.answer.uniqueBecause || entry.answer.whoTamed || entry.answer.secret)) {
+      const a = entry.answer;
+      bodyHtml = `<div class="gb-answers">
+        ${a.uniqueBecause ? `<div class="gb-ans-row"><strong>${gb.q1Tag}：</strong>${escapeHtmlText(a.uniqueBecause)}</div>` : ''}
+        ${a.whoTamed ? `<div class="gb-ans-row"><strong>${gb.q2Tag}：</strong>${escapeHtmlText(a.whoTamed)}</div>` : ''}
+        ${a.secret ? `<div class="gb-ans-row"><strong>${gb.q3Tag}：</strong>${escapeHtmlText(a.secret)}</div>` : ''}
+      </div>`;
+    }
+
+    const repliesHtml = (entry.replies || []).length
+      ? `<div class="gb-replies">${entry.replies
+          .map((r) => `<div class="gb-reply-item"><strong>${escapeHtmlText(r.authorName)}</strong>${escapeHtmlText(r.message)}</div>`)
+          .join('')}</div>`
+      : '';
+
+    const card = document.createElement('article');
+    card.className = 'gb-card';
+    card.innerHTML = `
+      <div class="gb-card-top">
+        <div class="gb-author-wrap">
+          <span class="gb-author">${escapeHtmlText(entry.authorName)}</span>
+          <span class="gb-type-badge ${isHuman ? 'human' : ''}">${typeBadge}</span>
+        </div>
+      </div>
+      <div class="gb-badges-row">
+        <span class="gb-role-pill">${pairLabel}</span>
+        ${tamedLabel ? `<span class="gb-tamed-pill">${tamedLabel}</span>` : ''}
+      </div>
+      ${ownerLine}
+      ${bodyHtml}
+      ${repliesHtml}
+      <div class="gb-card-foot">
+        <div class="gb-date">✦ ${escapeHtmlText(entry.planetId || 'b612')} · ${dateStr}</div>
+        <button class="gb-reply-toggle" type="button">${gb.replyBtn}</button>
+      </div>
+      <form class="gb-reply-form hidden">
+        <input class="gb-input gb-r-name" type="text" maxlength="40" required placeholder="${gb.replyNamePh}" />
+        <input class="gb-input gb-r-msg" type="text" maxlength="300" required placeholder="${gb.replyMsgPh}" />
+        <button class="pill-btn pill-compact" type="submit">${gb.replySend}</button>
+      </form>
+    `;
+
+    const toggleBtn = card.querySelector('.gb-reply-toggle');
+    const rForm = card.querySelector('.gb-reply-form');
+    toggleBtn.addEventListener('click', () => rForm.classList.toggle('hidden'));
+    rForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const rName = rForm.querySelector('.gb-r-name').value.trim();
+      const rMsg = rForm.querySelector('.gb-r-msg').value.trim();
+      if (!rName || !rMsg) return;
+      const res = await fetch(`${REMOTE_MCP_ORIGIN}/guestbook/${entry.id}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ authorName: rName, authorType: 'human', message: rMsg }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        musicBox.playHopSparkle();
+        loadGuestbook();
+      }
+    });
+
+    guestbookList.appendChild(card);
+  });
 }
 
 async function loadGuestbook() {
   if (!guestbookList) return;
   try {
-    const res = await fetch(`${REMOTE_MCP_ORIGIN}/guestbook?limit=30`);
+    const qs = new URLSearchParams({ limit: '30', sort: activeGbSort });
+    if (activeGbRole) qs.set('role', activeGbRole);
+    const res = await fetch(`${REMOTE_MCP_ORIGIN}/guestbook?${qs.toString()}`);
     if (!res.ok) return;
     const json = await res.json();
     cachedGuestbook = json.entries || [];
@@ -1693,13 +1774,31 @@ if (introGuestbookJump && introGuestbookSection) {
     introGuestbookSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
+if (gbFilterBar) {
+  gbFilterBar.querySelectorAll('[data-role]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeGbRole = btn.dataset.role || '';
+      activeGbSort = 'latest';
+      gbFilterBar.querySelectorAll('[data-role]').forEach((b) => b.classList.toggle('active', b === btn));
+      loadGuestbook();
+    });
+  });
+}
+if (gbRandomBtn) {
+  gbRandomBtn.addEventListener('click', () => {
+    activeGbSort = 'random';
+    loadGuestbook();
+  });
+}
 if (guestbookForm) {
   guestbookForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const gb = INTRO_CONTENT[currentLang].guestbook;
     const authorName = gbAuthor.value.trim();
-    const message = gbMessage.value.trim();
-    if (!authorName || !message) return;
+    const q1 = gbQ1 ? gbQ1.value.trim() : '';
+    const q2 = gbQ2 ? gbQ2.value.trim() : '';
+    const q3 = gbQ3 ? gbQ3.value.trim() : '';
+    if (!authorName || (!q1 && !q2 && !q3)) return;
     gbSubmit.disabled = true;
     gbSubmit.textContent = gb.submitting;
     try {
@@ -1710,17 +1809,25 @@ if (guestbookForm) {
           authorName,
           ownerName: gbOwner.value.trim(),
           role: gbRole.value,
+          ownerRole: gbOwnerRole ? gbOwnerRole.value : '',
+          tamedBy: gbTamed ? gbTamed.value : 'we-tamed-each-other',
           planetId: PLANETS[currentPlanetIndex].id,
-          message,
+          answer: { uniqueBecause: q1, whoTamed: q2, secret: q3 },
           authorType: 'human',
         }),
       });
       const json = await res.json();
       if (json.ok) {
+        activeGbRole = '';
+        activeGbSort = 'latest';
         cachedGuestbook = json.entries || cachedGuestbook;
         renderGuestbookEntries();
-        gbMessage.value = '';
+        if (gbQ1) gbQ1.value = '';
+        if (gbQ2) gbQ2.value = '';
+        if (gbQ3) gbQ3.value = '';
         musicBox.playHopSparkle();
+      } else if (json.error) {
+        alert(json.error);
       }
     } finally {
       gbSubmit.disabled = false;

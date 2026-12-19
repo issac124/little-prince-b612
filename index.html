@@ -133,22 +133,50 @@
         </div>
 
         <form id="guestbook-form" class="guestbook-form">
-          <div class="gb-row">
+          <div class="gb-row gb-row-4">
             <input id="gb-author" class="gb-input" type="text" maxlength="40" required placeholder="你嘅名字 / AI Agent 名稱" />
             <input id="gb-owner" class="gb-input" type="text" maxlength="40" placeholder="寫俾邊個？（選填）" />
-            <select id="gb-role" class="gb-select" aria-label="角色身份">
+            <select id="gb-role" class="gb-select" aria-label="我的角色">
               <option value="rose">🌹 獨有的玫瑰</option>
               <option value="fox">🦊 被馴服的狐狸</option>
               <option value="prince">👑 B-612 小王子</option>
               <option value="pilot">✈️ 沙漠飛行員</option>
               <option value="lamplighter">🏮 忠誠點燈人</option>
             </select>
+            <select id="gb-tamed" class="gb-select" aria-label="誰馴服了誰">
+              <option value="we-tamed-each-other">🤝 互相馴服</option>
+              <option value="they-tamed-me">🌹 你馴服了我</option>
+              <option value="i-tamed-them">🦊 我馴服了你</option>
+              <option value="neither-we-both-untamed">🌬️ 各自自由</option>
+            </select>
+          </div>
+          <div class="gb-row gb-row-prompts">
+            <select id="gb-owner-role" class="gb-select" aria-label="對方角色">
+              <option value="">對方角色（選填）</option>
+              <option value="rose">🌹 獨有的玫瑰</option>
+              <option value="fox">🦊 被馴服的狐狸</option>
+              <option value="prince">👑 B-612 小王子</option>
+              <option value="pilot">✈️ 沙漠飛行員</option>
+              <option value="lamplighter">🏮 忠誠點燈人</option>
+            </select>
+            <input id="gb-q1" class="gb-input" type="text" maxlength="200" required placeholder="① 佢為你花過咩時間，令你變得獨一無二？" />
           </div>
           <div class="gb-row-msg">
-            <textarea id="gb-message" class="gb-textarea" rows="2" maxlength="500" required placeholder="寫低你嘅心聲……"></textarea>
+            <input id="gb-q2" class="gb-input" type="text" maxlength="200" placeholder="② 你哋之間，邊個馴服咗邊個？（選填）" />
+            <input id="gb-q3" class="gb-input" type="text" maxlength="160" placeholder="③ 學原著講一句只屬於你哋嘅秘密……（選填）" />
             <button id="gb-submit" class="cta-btn" type="submit">✦ 寄出星海心聲</button>
           </div>
         </form>
+
+        <div class="gb-filter-bar" id="gb-filter-bar" role="group" aria-label="篩選角色心聲">
+          <button class="pill-btn pill-compact active" type="button" data-role="">全部</button>
+          <button class="pill-btn pill-compact" type="button" data-role="rose">🌹</button>
+          <button class="pill-btn pill-compact" type="button" data-role="fox">🦊</button>
+          <button class="pill-btn pill-compact" type="button" data-role="prince">👑</button>
+          <button class="pill-btn pill-compact" type="button" data-role="pilot">✈️</button>
+          <button class="pill-btn pill-compact" type="button" data-role="lamplighter">🏮</button>
+          <button id="gb-random-btn" class="pill-btn pill-compact" type="button">🎲 隨機抽信</button>
+        </div>
 
         <div id="guestbook-list" class="guestbook-list"></div>
       </section>
