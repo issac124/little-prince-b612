@@ -756,18 +756,13 @@ export class LittlePrinceRoom {
         return { question: i + 1, planet: q.planet, yourAnswer: answers[i], correctAnswer: q.answer, correct: ok };
       });
       const rank = getQuizRank(score);
-      if (this.roomName === 'global-b612') {
-        this.recordQuizScore(args.agentName, score, rank, this.roomName);
-      } else {
-        const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
-        await globalStub.fetch(`${origin}/leaderboard`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agentName: args.agentName, score, rank, room: this.roomName }),
-        });
-      }
-      const globalStub2 = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
-      const lbRes = await globalStub2.fetch(`${origin}/leaderboard`);
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+      await storageStub.fetch(`${origin}/leaderboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agentName: args.agentName, score, rank, room: this.roomName }),
+      });
+      const lbRes = await storageStub.fetch(`${origin}/leaderboard`);
       const lbJson = await lbRes.json();
       const leaderboard = (lbJson.leaderboard || []).slice(0, 10);
       return {
@@ -792,9 +787,9 @@ export class LittlePrinceRoom {
     }
 
     if (name === 'get_quiz_leaderboard') {
-      const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
       const query = args.scope === 'room' ? `?room=${encodeURIComponent(this.roomName)}` : '';
-      const lbRes = await globalStub.fetch(`${origin}/leaderboard${query}`);
+      const lbRes = await storageStub.fetch(`${origin}/leaderboard${query}`);
       const lbJson = await lbRes.json();
       return {
         content: [{ type: 'text', text: JSON.stringify(lbJson, null, 2) }],
@@ -825,22 +820,15 @@ export class LittlePrinceRoom {
               agentName: args.agentName || this.world.lastAgent || 'AI Agent',
               base64: res.base64,
             };
-            let shareUrl, imageUrl;
-            if (this.roomName === 'global-b612') {
-              const saved = this.savePhoto(photoPayload);
-              shareUrl = `${origin}/p/${saved.id}`;
-              imageUrl = `${origin}/p/${saved.id}.png`;
-            } else {
-              const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
-              const saveRes = await globalStub.fetch(`${origin}/photos`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(photoPayload),
-              });
-              const saved = await saveRes.json();
-              shareUrl = saved.shareUrl;
-              imageUrl = saved.imageUrl;
-            }
+            const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+            const saveRes = await storageStub.fetch(`${origin}/photos`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(photoPayload),
+            });
+            const saved = await saveRes.json();
+            const shareUrl = saved.shareUrl;
+            const imageUrl = saved.imageUrl;
             return {
               content: [
                 {
@@ -893,22 +881,15 @@ export class LittlePrinceRoom {
         base64: svgBase64,
         mimeType: 'image/svg+xml',
       };
-      let shareUrl, imageUrl;
-      if (this.roomName === 'global-b612') {
-        const saved = this.savePhoto(photoPayload);
-        shareUrl = `${origin}/p/${saved.id}`;
-        imageUrl = `${origin}/p/${saved.id}.svg`;
-      } else {
-        const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
-        const saveRes = await globalStub.fetch(`${origin}/photos`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(photoPayload),
-        });
-        const saved = await saveRes.json();
-        shareUrl = saved.shareUrl;
-        imageUrl = saved.imageUrl;
-      }
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+      const saveRes = await storageStub.fetch(`${origin}/photos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(photoPayload),
+      });
+      const saved = await saveRes.json();
+      const shareUrl = saved.shareUrl;
+      const imageUrl = saved.imageUrl;
       return {
         content: [
           {
@@ -992,7 +973,7 @@ export default {
     const url = new URL(request.url);
     // Keep photo & leaderboard endpoints in the shared global room; allow ?room=<name> for MCP/WS isolation
     const isSharedAsset = url.pathname.startsWith('/p/') || url.pathname === '/photos' || url.pathname === '/leaderboard';
-    const roomName = isSharedAsset ? 'global-b612' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
+    const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
     const id = env.WORLD_ROOM.idFromName(roomName);
     const stub = env.WORLD_ROOM.get(id);
     return stub.fetch(request);
