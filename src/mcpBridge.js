@@ -1,5 +1,5 @@
-// Optional default Cloudflare Workers Remote MCP WebSocket endpoint
-const DEFAULT_REMOTE_MCP_WS = null;
+// Default Cloudflare Workers Remote MCP WebSocket endpoint (24/7 live relay)
+const DEFAULT_REMOTE_MCP_WS = 'wss://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/ws';
 
 /**
  * Browser-side MCP Bridge (WebSocket + W3C WebMCP + window.__LP_MCP__)

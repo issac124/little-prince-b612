@@ -5,7 +5,8 @@
 ## Live URLs
 - 3D World (GitHub Pages): https://issac124.github.io/little-prince-b612/
 - Source Repository: https://github.com/issac124/little-prince-b612
-- Remote MCP Endpoint (Cloudflare Workers): Configure via `cloudflare-mcp/` (`POST /mcp` Streamable HTTP JSON-RPC 2.0)
+- Remote MCP Endpoint (Streamable HTTP JSON-RPC 2.0): https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp
+- Remote Status & Discovery: https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/
 
 ## Controlling the Little Prince (In-Browser Agent API)
 Any browser-capable AI agent visiting this page can control the Little Prince directly via W3C WebMCP (`navigator.modelContext`) or `await window.__LP_MCP__.call(action, params)`:

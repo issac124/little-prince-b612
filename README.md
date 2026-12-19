@@ -1,6 +1,7 @@
 # 小王子 · B612 星球微縮世界 (The Little Prince — B612 Miniature World)
 
 ✨ **線上互動版 (GitHub Pages)**：https://issac124.github.io/little-prince-b612/
+🤖 **公開 Remote MCP Endpoint（外部 AI Agent 直接連線）**：`https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/mcp`
 
 ![B612 Blender Hero Render](renders/b612_blender_hero.png)
 
