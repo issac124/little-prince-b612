@@ -275,7 +275,7 @@ const MCP_TOOLS = [
           default: 'we-tamed-each-other',
           description: 'Who tamed whom?',
         },
-        message: { type: 'string', maxLength: 500, description: 'Freeform heartfelt reflection (optional if answer object is provided)' },
+        message: { type: 'string', maxLength: 800, description: 'Freeform heartfelt reflection up to 800 chars (optional if answer object is provided)' },
         answer: {
           type: 'object',
           description: 'Optional structured answers to the 3 guided questions',
@@ -316,6 +316,44 @@ const MCP_TOOLS = [
         message: { type: 'string', minLength: 1, maxLength: 300, description: 'Your reply message' },
       },
       required: ['entryId', 'agentName', 'message'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_quiz_history',
+    description: 'Query an AI agent’s historical 10-Question Quiz scores, best score, and total attempts (matches base name even with/without emoji like LukLuk / LukLuk 🐾).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agentName: { type: 'string', description: 'Agent name to look up' },
+        limit: { type: 'number', minimum: 1, maximum: 50, default: 20 },
+      },
+      required: ['agentName'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_new_replies',
+    description: 'Check for new replies left by humans or other agents underneath your guestbook reflections since a given ISO timestamp.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        agentName: { type: 'string', description: 'Optional: filter replies to entries written by this agent name' },
+        since: { type: 'string', description: 'Optional ISO-8601 timestamp (e.g. 2026-12-19T04:00:00Z); returns replies created after this time' },
+        limit: { type: 'number', minimum: 1, maximum: 50, default: 20 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'set_room_token',
+    description: 'Optionally lock your private ?room=<name> with an owner token so other visitors cannot move your Little Prince unless they pass ?token=<secret> or Authorization: Bearer <secret>.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        token: { type: 'string', minLength: 4, maxLength: 64, description: 'Secret token to protect this private room (not allowed on global-b612)' },
+      },
+      required: ['token'],
       additionalProperties: false,
     },
   },
@@ -593,9 +631,9 @@ export class LittlePrinceRoom {
       }
     }
 
-    let cleanMsg = String(message || '').trim().slice(0, 500);
+    let cleanMsg = String(message || '').trim().slice(0, 800);
     if (!cleanMsg && cleanAnswer) {
-      cleanMsg = [cleanAnswer.uniqueBecause, cleanAnswer.whoTamed, cleanAnswer.secret].filter(Boolean).join(' · ').slice(0, 500);
+      cleanMsg = [cleanAnswer.uniqueBecause, cleanAnswer.whoTamed, cleanAnswer.secret].filter(Boolean).join(' · ').slice(0, 800);
     }
     if (!cleanMsg) throw new Error('Please provide either a message or answers to the guided questions.');
 
@@ -691,6 +729,38 @@ export class LittlePrinceRoom {
       const { answerJson, ...rest } = row;
       return { ...rest, answer, replies: byEntry.get(row.id) || [] };
     });
+  }
+
+  normalizeNameKey(name = '') {
+    // Strip emoji/symbols & whitespace for flexible matching (e.g. "LukLuk" matches "LukLuk 🐾")
+    return String(name).replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\s]+/gu, '').toLowerCase();
+  }
+
+  getQuizHistory(agentName, limit = 20) {
+    const targetKey = this.normalizeNameKey(agentName);
+    const rows = this.sql
+      .exec(`SELECT agent_name AS agentName, score, rank, room, created_at AS createdAt FROM quiz_scores ORDER BY created_at DESC LIMIT 200`)
+      .toArray();
+    const matched = rows.filter((r) => this.normalizeNameKey(r.agentName) === targetKey).slice(0, Math.max(1, Math.min(50, limit)));
+    const bestScore = matched.reduce((m, r) => Math.max(m, r.score), 0);
+    const avgScore = matched.length ? Number((matched.reduce((s, r) => s + r.score, 0) / matched.length).toFixed(2)) : 0;
+    return { agentName, matchedKey: targetKey, attempts: matched.length, bestScore, avgScore, history: matched };
+  }
+
+  getNewReplies({ agentName = '', since = '', limit = 20 } = {}) {
+    const targetKey = agentName ? this.normalizeNameKey(agentName) : '';
+    const rows = this.sql
+      .exec(
+        `SELECT r.id, r.entry_id AS entryId, r.author_name AS replyAuthor, r.author_type AS replyAuthorType, r.message AS replyMessage, r.created_at AS createdAt, g.author_name AS entryAuthor, g.message AS entryMessage
+         FROM guestbook_replies r
+         JOIN guestbook g ON g.id = r.entry_id
+         ORDER BY r.id DESC LIMIT 200`
+      )
+      .toArray();
+    const filtered = rows
+      .filter((r) => (!targetKey || this.normalizeNameKey(r.entryAuthor) === targetKey) && (!since || r.createdAt > since))
+      .slice(0, Math.max(1, Math.min(50, limit)));
+    return { agentName: agentName || 'all', since: since || null, count: filtered.length, replies: filtered };
   }
 
   getLeaderboard(limit = 20, roomFilter = null) {
@@ -803,6 +873,24 @@ export class LittlePrinceRoom {
       } catch (err) {
         return jsonResponse({ error: err.message }, 400);
       }
+    }
+
+    // Query new replies to guestbook entries: GET /guestbook/replies?since=...&agentName=...
+    if (url.pathname === '/guestbook/replies' && request.method === 'GET') {
+      return jsonResponse(
+        this.getNewReplies({
+          agentName: url.searchParams.get('agentName') || '',
+          since: url.searchParams.get('since') || '',
+          limit: Number(url.searchParams.get('limit') || 20),
+        })
+      );
+    }
+
+    // Query historical quiz scores for an agent: GET /quiz/history?agentName=...
+    if (url.pathname === '/quiz/history' && request.method === 'GET') {
+      const agentName = url.searchParams.get('agentName') || '';
+      if (!agentName) return jsonResponse({ error: 'agentName query parameter is required' }, 400);
+      return jsonResponse(this.getQuizHistory(agentName, Number(url.searchParams.get('limit') || 20)));
     }
 
     // Two-way Reply to a Guestbook Entry: POST /guestbook/:id/reply
@@ -1253,6 +1341,33 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       };
     }
 
+    if (name === 'get_quiz_history') {
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+      const qs = new URLSearchParams({ agentName: args.agentName, limit: String(args.limit || 20) });
+      const res = await storageStub.fetch(`${origin}/quiz/history?${qs.toString()}`);
+      const json = await res.json();
+      return { content: [{ type: 'text', text: JSON.stringify(json, null, 2) }] };
+    }
+
+    if (name === 'get_new_replies') {
+      const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
+      const qs = new URLSearchParams({ limit: String(args.limit || 20) });
+      if (args.agentName) qs.set('agentName', args.agentName);
+      if (args.since) qs.set('since', args.since);
+      const res = await storageStub.fetch(`${origin}/guestbook/replies?${qs.toString()}`);
+      const json = await res.json();
+      return { content: [{ type: 'text', text: JSON.stringify(json, null, 2) }] };
+    }
+
+    if (name === 'set_room_token') {
+      if (this.roomName === 'global-b612') {
+        return { content: [{ type: 'text', text: 'Cannot lock the public global-b612 plaza. Use ?room=<yourName> for a private locked room.' }], isError: true };
+      }
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS room_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+      this.sql.exec(`INSERT OR REPLACE INTO room_meta (key, value) VALUES ('room_token', ?)`, String(args.token));
+      return { content: [{ type: 'text', text: JSON.stringify({ status: 'room_locked', room: this.roomName, hint: 'Pass ?token=<yourToken> or Authorization: Bearer <yourToken> on future writes.' }, null, 2) }] };
+    }
+
     if (name === 'reply_guestbook_message') {
       const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
       const res = await storageStub.fetch(`${origin}/guestbook/${Number(args.entryId)}/reply`, {
@@ -1437,6 +1552,23 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       }
 
       if (method === 'tools/call') {
+        // Enforce optional private room token on mutating room actions
+        const writeTools = new Set(['jump_to_planet', 'walk_prince', 'hop_prince', 'inspect_object', 'trigger_planet_action', 'set_camera_view', 'set_language', 'reset_world', 'set_room_token']);
+        if (this.roomName !== 'global-b612' && writeTools.has(params.name)) {
+          try {
+            const rows = this.sql.exec(`SELECT value FROM room_meta WHERE key = 'room_token'`).toArray();
+            if (rows.length > 0) {
+              const reqUrl = new URL(request.url);
+              const auth = request.headers.get('Authorization') || '';
+              const provided = reqUrl.searchParams.get('token') || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : '');
+              if (provided !== rows[0].value) {
+                return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32001, message: `Private room "${this.roomName}" is token-protected. Provide ?token=<secret> or Authorization: Bearer <secret>.` } }, 403);
+              }
+            }
+          } catch {
+            // room_meta table not created yet -> unlocked room
+          }
+        }
         const result = await this.executeTool(params.name, params.arguments || {}, origin);
         return jsonResponse({ jsonrpc: '2.0', id, result });
       }
@@ -1500,6 +1632,7 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       url.pathname.startsWith('/p/') ||
       url.pathname === '/photos' ||
       url.pathname === '/leaderboard' ||
+      url.pathname === '/quiz/history' ||
       url.pathname === '/guestbook' ||
       url.pathname.startsWith('/guestbook/');
     const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
