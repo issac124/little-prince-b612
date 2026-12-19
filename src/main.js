@@ -1200,17 +1200,20 @@ function takePhotoSnapshot({ showModal = true, postcard = true } = {}) {
     // ignore if AudioContext blocked
   }
 
+  const fallbackImgEl = webglFallback ? webglFallback.querySelector('img') : null;
   lastPhotoPostcardUrl = captureWorldPhoto({
-    composer,
-    renderer,
+    composer: hasWebGL ? composer : null,
+    renderer: hasWebGL ? renderer : null,
+    fallbackImgEl,
     planetCode: p.code,
     planetTitle: pt.title,
     quote: pt.quote,
     postcard: true,
   });
   lastPhotoCleanUrl = captureWorldPhoto({
-    composer,
-    renderer,
+    composer: hasWebGL ? composer : null,
+    renderer: hasWebGL ? renderer : null,
+    fallbackImgEl,
     planetCode: p.code,
     planetTitle: pt.title,
     quote: pt.quote,
@@ -2158,14 +2161,12 @@ initMcpBridge(
     },
     take_photo: ({ postcard = true } = {}) => {
       closeIntro();
-      if (!hasWebGL || !composer || !renderer) {
-        throw new Error('WebGL 3D renderer is unavailable in this browser tab.');
-      }
       const shot = takePhotoSnapshot({ showModal: false, postcard });
       return {
         planetId: shot.planetId,
         title: shot.title,
         quote: shot.quote,
+        fallbackUsed: !hasWebGL,
         base64: shot.base64,
       };
     },

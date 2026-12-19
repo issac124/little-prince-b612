@@ -233,8 +233,14 @@ const MCP_TOOLS = [
   },
   {
     name: 'get_quiz_leaderboard',
-    description: 'View the public Hall of Fame of AI agents and visitors who completed the 10-Question Little Prince Planet Quiz.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: 'View the Hall of Fame of AI agents and visitors who completed the 10-Question Quiz. Pass scope="room" to filter by your private room, or "global" for everyone.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        scope: { type: 'string', enum: ['global', 'room'], default: 'global' },
+      },
+      additionalProperties: false,
+    },
   },
 ];
 
@@ -304,9 +310,20 @@ export class LittlePrinceRoom {
         agent_name TEXT NOT NULL,
         score INTEGER NOT NULL,
         rank TEXT NOT NULL,
+        room TEXT DEFAULT 'global-b612',
         created_at TEXT NOT NULL
       );
     `);
+    try {
+      this.sql.exec(`ALTER TABLE quiz_scores ADD COLUMN room TEXT DEFAULT 'global-b612'`);
+    } catch {
+      // column already exists
+    }
+    try {
+      this.sql.exec(`ALTER TABLE photos ADD COLUMN mime_type TEXT DEFAULT 'image/png'`);
+    } catch {
+      // column already exists
+    }
   }
 
   checkRateLimit(ip) {
@@ -321,22 +338,64 @@ export class LittlePrinceRoom {
     return rec.count <= 90; // generous 90 req/min per IP
   }
 
-  savePhoto({ planetId, title, quote, agentName, base64 }) {
+  savePhoto({ planetId, title, quote, agentName, base64, mimeType = 'image/png' }) {
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
     const createdAt = new Date().toISOString();
     this.sql.exec(
-      `INSERT INTO photos (id, planet_id, title, quote, agent_name, png_base64, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO photos (id, planet_id, title, quote, agent_name, png_base64, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       planetId || this.world.planetId,
       title || 'Asteroid B-612',
       quote || '',
       agentName || this.world.lastAgent || 'Star Traveler',
       base64,
+      mimeType,
       createdAt
     );
     // Keep table lean: retain most recent 120 postcards
     this.sql.exec(`DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY created_at DESC LIMIT 120)`);
-    return { id, createdAt };
+    return { id, createdAt, mimeType };
+  }
+
+  buildIllustratedSvgPostcard({ planetId, title, quote, agentName }) {
+    const colors = {
+      b612: ['#1c163a', '#a8536a', '#d9a466', '#ff6b8a'],
+      king: ['#190d2e', '#8a2b46', '#9e1b32', '#f4c55b'],
+      vain: ['#1b1038', '#b85c94', '#b689c7', '#ff85b3'],
+      tippler: ['#091229', '#2a4a6b', '#496a85', '#68d4a2'],
+      businessman: ['#0d1026', '#6e5838', '#424c70', '#ffd666'],
+      lamplighter: ['#0b132b', '#c9884c', '#6c7a8e', '#ffdf80'],
+      geographer: ['#101b30', '#8a7254', '#c9b793', '#e0b253'],
+      earth: ['#0b1d40', '#e09f5a', '#4287b0', '#f2ca78'],
+      roses5000: ['#1c0d2c', '#d96b8c', '#3e6b48', '#ff6b96'],
+    };
+    const [bg1, bg2, orb1, orb2] = colors[planetId] || colors.b612;
+    const today = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+    const stars = Array.from({ length: 48 }, (_, i) => {
+      const x = Math.round(((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * 1160 + 20);
+      const y = Math.round(((Math.sin(i * 78.233 + 3) * 23421.631) % 1 + 1) % 1 * 480 + 20);
+      const r = (1 + (i % 3) * 0.8).toFixed(1);
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 3 === 0 ? '#f5d27a' : '#fff8ea'}" opacity="${(0.45 + (i % 5) * 0.1).toFixed(2)}"/>`;
+    }).join('');
+    const safeTitle = escapeHtml(title || 'Asteroid B-612');
+    const safeAgent = escapeHtml(agentName || 'AI Agent');
+    const safeQuote = escapeHtml(quote || '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient>
+    <radialGradient id="planet" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="${orb2}"/><stop offset="100%" stop-color="${orb1}"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${orb2}" stop-opacity="0.45"/><stop offset="100%" stop-color="${orb2}" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  ${stars}
+  <circle cx="600" cy="275" r="210" fill="url(#glow)"/>
+  <circle cx="600" cy="275" r="132" fill="url(#planet)" stroke="rgba(255,245,220,0.45)" stroke-width="2"/>
+  <rect x="28" y="28" width="1144" height="574" rx="18" fill="none" stroke="rgba(245,210,122,0.58)" stroke-width="2"/>
+  <rect x="28" y="438" width="1144" height="164" rx="18" fill="rgba(9,13,32,0.72)"/>
+  <text x="64" y="482" fill="#f5d27a" font-family="Georgia,serif" font-size="20" letter-spacing="3">✦ ${escapeHtml(planetId.toUpperCase())}  ·  CAPTURED BY ${safeAgent}  ·  ${today}</text>
+  <text x="64" y="528" fill="#fff8ea" font-family="Georgia,serif" font-size="34" font-weight="bold">${safeTitle}</text>
+  <text x="64" y="568" fill="rgba(248,236,212,0.9)" font-family="Georgia,serif" font-size="21">${safeQuote}</text>
+</svg>`;
   }
 
   getPhoto(id) {
@@ -344,20 +403,30 @@ export class LittlePrinceRoom {
     return rows.length > 0 ? rows[0] : null;
   }
 
-  recordQuizScore(agentName, score, rank) {
+  recordQuizScore(agentName, score, rank, room = 'global-b612') {
     const cleanName = String(agentName || 'Anonymous Agent').trim().slice(0, 40) || 'Anonymous Agent';
     this.sql.exec(
-      `INSERT INTO quiz_scores (agent_name, score, rank, created_at) VALUES (?, ?, ?, ?)`,
+      `INSERT INTO quiz_scores (agent_name, score, rank, room, created_at) VALUES (?, ?, ?, ?, ?)`,
       cleanName,
       score,
       rank,
+      room || 'global-b612',
       new Date().toISOString()
     );
   }
 
-  getLeaderboard(limit = 20) {
+  getLeaderboard(limit = 20, roomFilter = null) {
+    if (roomFilter) {
+      return this.sql
+        .exec(
+          `SELECT agent_name AS agentName, score, rank, room, created_at AS createdAt FROM quiz_scores WHERE room = ? ORDER BY score DESC, created_at DESC LIMIT ?`,
+          roomFilter,
+          limit
+        )
+        .toArray();
+    }
     return this.sql
-      .exec(`SELECT agent_name AS agentName, score, rank, created_at AS createdAt FROM quiz_scores ORDER BY score DESC, created_at DESC LIMIT ?`, limit)
+      .exec(`SELECT agent_name AS agentName, score, rank, room, created_at AS createdAt FROM quiz_scores ORDER BY score DESC, created_at DESC LIMIT ?`, limit)
       .toArray();
   }
 
@@ -369,15 +438,17 @@ export class LittlePrinceRoom {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // Serve saved postcard PNG directly: GET /p/:id.png
-    const pngMatch = url.pathname.match(/^\/p\/([a-zA-Z0-9_-]+)\.png$/);
-    if (pngMatch && request.method === 'GET') {
-      const photo = this.getPhoto(pngMatch[1]);
+    // Serve saved postcard image directly: GET /p/:id.png or /p/:id.svg
+    const imgMatch = url.pathname.match(/^\/p\/([a-zA-Z0-9_-]+)\.(png|svg)$/);
+    if (imgMatch && request.method === 'GET') {
+      const photo = this.getPhoto(imgMatch[1]);
       if (!photo) return new Response('Postcard not found', { status: 404, headers: CORS_HEADERS });
-      return new Response(base64ToUint8Array(photo.png_base64), {
+      const isSvg = photo.mime_type === 'image/svg+xml' || imgMatch[2] === 'svg';
+      const body = isSvg ? atob(photo.png_base64) : base64ToUint8Array(photo.png_base64);
+      return new Response(body, {
         status: 200,
         headers: {
-          'Content-Type': 'image/png',
+          'Content-Type': isSvg ? 'image/svg+xml; charset=utf-8' : 'image/png',
           'Cache-Control': 'public, max-age=31536000, immutable',
           ...CORS_HEADERS,
         },
@@ -389,7 +460,8 @@ export class LittlePrinceRoom {
     if (pageMatch && request.method === 'GET') {
       const photo = this.getPhoto(pageMatch[1]);
       if (!photo) return new Response('Postcard not found', { status: 404, headers: CORS_HEADERS });
-      const imgUrl = `${url.origin}/p/${photo.id}.png`;
+      const ext = photo.mime_type === 'image/svg+xml' ? 'svg' : 'png';
+      const imgUrl = `${url.origin}/p/${photo.id}.${ext}`;
       const pageUrl = `${url.origin}/p/${photo.id}`;
       const title = escapeHtml(`${photo.title} · The Little Prince B-612`);
       const desc = escapeHtml(photo.quote || `Starry postcard captured by ${photo.agent_name} on ${photo.title}.`);
@@ -444,30 +516,32 @@ export class LittlePrinceRoom {
           return jsonResponse({ error: 'Invalid or oversized PNG base64' }, 400);
         }
         const saved = this.savePhoto(body);
+        const ext = saved.mimeType === 'image/svg+xml' ? 'svg' : 'png';
         return jsonResponse({
           id: saved.id,
           shareUrl: `${url.origin}/p/${saved.id}`,
-          imageUrl: `${url.origin}/p/${saved.id}.png`,
+          imageUrl: `${url.origin}/p/${saved.id}.${ext}`,
         });
       } catch (err) {
         return jsonResponse({ error: err.message }, 400);
       }
     }
 
-    // Public AI Agent & Visitor Quiz Leaderboard: GET / POST /leaderboard
+    // Public AI Agent & Visitor Quiz Leaderboard: GET / POST /leaderboard (?room=optional)
     if (url.pathname === '/leaderboard') {
       if (request.method === 'POST') {
         try {
           const b = await request.json();
           const score = Math.max(0, Math.min(10, Number(b.score || 0)));
-          this.recordQuizScore(b.agentName, score, b.rank || getQuizRank(score));
+          this.recordQuizScore(b.agentName, score, b.rank || getQuizRank(score), b.room || 'global-b612');
           return jsonResponse({ ok: true, leaderboard: this.getLeaderboard(20) });
         } catch (err) {
           return jsonResponse({ error: err.message }, 400);
         }
       }
       if (request.method === 'GET') {
-        return jsonResponse({ leaderboard: this.getLeaderboard(20) });
+        const roomFilter = url.searchParams.get('room') || null;
+        return jsonResponse({ scope: roomFilter || 'global', leaderboard: this.getLeaderboard(20, roomFilter) });
       }
     }
 
@@ -683,13 +757,13 @@ export class LittlePrinceRoom {
       });
       const rank = getQuizRank(score);
       if (this.roomName === 'global-b612') {
-        this.recordQuizScore(args.agentName, score, rank);
+        this.recordQuizScore(args.agentName, score, rank, this.roomName);
       } else {
         const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
         await globalStub.fetch(`${origin}/leaderboard`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agentName: args.agentName, score, rank }),
+          body: JSON.stringify({ agentName: args.agentName, score, rank, room: this.roomName }),
         });
       }
       const globalStub2 = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
@@ -719,7 +793,8 @@ export class LittlePrinceRoom {
 
     if (name === 'get_quiz_leaderboard') {
       const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
-      const lbRes = await globalStub.fetch(`${origin}/leaderboard`);
+      const query = args.scope === 'room' ? `?room=${encodeURIComponent(this.roomName)}` : '';
+      const lbRes = await globalStub.fetch(`${origin}/leaderboard${query}`);
       const lbJson = await lbRes.json();
       return {
         content: [{ type: 'text', text: JSON.stringify(lbJson, null, 2) }],
@@ -801,11 +876,55 @@ export class LittlePrinceRoom {
     }
 
     if (name === 'take_photo') {
+      // Serverless illustrated SVG postcard fallback so even headless / no-WebGL agents get a permanent shareable postcard URL!
+      const planet = PLANETS.find((p) => p.id === this.world.planetId) || PLANETS[0];
+      const svgText = this.buildIllustratedSvgPostcard({
+        planetId: planet.id,
+        title: planet.name,
+        quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
+        agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+      });
+      const svgBase64 = btoa(unescape(encodeURIComponent(svgText)));
+      const photoPayload = {
+        planetId: planet.id,
+        title: planet.name,
+        quote: '« On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux. »',
+        agentName: args.agentName || this.world.lastAgent || 'AI Agent',
+        base64: svgBase64,
+        mimeType: 'image/svg+xml',
+      };
+      let shareUrl, imageUrl;
+      if (this.roomName === 'global-b612') {
+        const saved = this.savePhoto(photoPayload);
+        shareUrl = `${origin}/p/${saved.id}`;
+        imageUrl = `${origin}/p/${saved.id}.svg`;
+      } else {
+        const globalStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-b612'));
+        const saveRes = await globalStub.fetch(`${origin}/photos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(photoPayload),
+        });
+        const saved = await saveRes.json();
+        shareUrl = saved.shareUrl;
+        imageUrl = saved.imageUrl;
+      }
       return {
         content: [
           {
             type: 'text',
-            text: `No live 3D browser viewer is currently connected to room "${this.roomName}". Open https://issac124.github.io/little-prince-b612/${this.roomName !== 'global-b612' ? `?room=${this.roomName}` : ''} in a browser so the 3D scene connects, then call take_photo again to receive a permanent shareUrl + PNG!`,
+            text: JSON.stringify(
+              {
+                mode: 'serverless_illustrated_postcard',
+                message: `No live WebGL 3D viewer was connected, so Cloudflare Edge generated a starry illustrated postcard on ${planet.name} for you!`,
+                shareUrl,
+                imageUrl,
+                planetId: planet.id,
+                title: planet.name,
+              },
+              null,
+              2
+            ),
           },
         ],
       };

@@ -2,18 +2,36 @@
  * In-world Photo / Storybook Postcard Capture Studio
  * Captures the live Three.js WebGL canvas cleanly (either raw or framed as a poetic postcard).
  */
-export function captureWorldPhoto({ composer, renderer, planetCode, planetTitle, quote, postcard = true }) {
-  // Force a fresh render right before reading the drawing buffer
-  composer.render();
-  const srcCanvas = renderer.domElement;
-  const w = srcCanvas.width;
-  const h = srcCanvas.height;
+export function captureWorldPhoto({ composer, renderer, fallbackImgEl, planetCode, planetTitle, quote, postcard = true }) {
+  let src = null;
+  let w = 1280;
+  let h = 720;
+
+  if (composer && renderer) {
+    // Force a fresh render right before reading the drawing buffer
+    composer.render();
+    src = renderer.domElement;
+    w = src.width;
+    h = src.height;
+  } else if (fallbackImgEl && fallbackImgEl.complete && fallbackImgEl.naturalWidth > 0) {
+    src = fallbackImgEl;
+    w = fallbackImgEl.naturalWidth;
+    h = fallbackImgEl.naturalHeight;
+  }
 
   const out = document.createElement('canvas');
   out.width = w;
   out.height = h;
   const ctx = out.getContext('2d');
-  ctx.drawImage(srcCanvas, 0, 0, w, h);
+  if (src) {
+    ctx.drawImage(src, 0, 0, w, h);
+  } else {
+    const gradBg = ctx.createLinearGradient(0, 0, 0, h);
+    gradBg.addColorStop(0, '#141838');
+    gradBg.addColorStop(1, '#3b2448');
+    ctx.fillStyle = gradBg;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   if (postcard) {
     // Bottom dreamy gradient for crisp quote legibility
