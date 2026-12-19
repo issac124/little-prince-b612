@@ -1,9 +1,9 @@
 /**
- * Hybrid Global + Local Visitor & Per-Planet Visit Counter
- * Hydrates from our own Cloudflare Worker (zero external 410 errors)
- * with seamless localStorage fallback so counts always work offline.
+ * Persistent Global Visitor & Per-Planet Visit Counter
+ * Backed by Cloudflare Worker SQLite (/stats & /stats/visit)
+ * with localStorage fallback for offline use. Server count always wins.
  */
-const WORKER_STATUS_URL = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/';
+const WORKER_BASE = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev';
 const STORAGE_KEY = 'lp_b612_counters_v1';
 const SESSION_KEY = 'lp_b612_session_counted';
 
@@ -26,7 +26,7 @@ function writeLocal(data) {
 class VisitCounters {
   constructor() {
     const saved = readLocal();
-    this.totalVisitors = typeof saved.totalVisitors === 'number' ? saved.totalVisitors : 1;
+    this.totalVisitors = typeof saved.totalVisitors === 'number' ? saved.totalVisitors : 4;
     this.planetVisits = saved.planetVisits || {};
     this.listeners = new Set();
   }
@@ -59,27 +59,29 @@ class VisitCounters {
     const alreadyCounted = sessionStorage.getItem(SESSION_KEY) === '1';
     if (!alreadyCounted) {
       sessionStorage.setItem(SESSION_KEY, '1');
-      this.totalVisitors = (this.totalVisitors || 0) + 1;
-      this.emit();
     }
 
-    // Hydrate global counters from our Cloudflare Worker status endpoint
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 3000);
-      const res = await fetch(WORKER_STATUS_URL, { signal: ctrl.signal });
+      const res = alreadyCounted
+        ? await fetch(`${WORKER_BASE}/stats`, { signal: ctrl.signal })
+        : await fetch(`${WORKER_BASE}/stats/visit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ countVisitor: true }),
+            signal: ctrl.signal,
+          });
       clearTimeout(timer);
       if (res.ok) {
         const json = await res.json();
-        const remoteTotal = json?.totalVisitors ?? json?.worldState?.counters?.totalVisitors;
-        if (typeof remoteTotal === 'number') {
-          this.totalVisitors = Math.max(this.totalVisitors, remoteTotal);
+        if (typeof json?.totalVisitors === 'number' && json.totalVisitors > 0) {
+          this.totalVisitors = json.totalVisitors;
         }
-        const remotePlanets = json?.worldState?.counters?.planetVisits;
-        if (remotePlanets && typeof remotePlanets === 'object') {
+        if (json?.planetVisits && typeof json.planetVisits === 'object') {
           planetIds.forEach((id) => {
-            if (typeof remotePlanets[id] === 'number') {
-              this.planetVisits[id] = Math.max(this.planetVisits[id] || 0, remotePlanets[id]);
+            if (typeof json.planetVisits[id] === 'number') {
+              this.planetVisits[id] = json.planetVisits[id];
             }
           });
         }
@@ -93,6 +95,26 @@ class VisitCounters {
   async visitPlanet(planetId) {
     this.planetVisits[planetId] = (this.planetVisits[planetId] || 0) + 1;
     this.emit();
+
+    try {
+      const res = await fetch(`${WORKER_BASE}/stats/visit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planetId }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (typeof json?.totalVisitors === 'number' && json.totalVisitors > 0) {
+          this.totalVisitors = json.totalVisitors;
+        }
+        if (json?.planetVisits && typeof json.planetVisits[planetId] === 'number') {
+          this.planetVisits[planetId] = json.planetVisits[planetId];
+        }
+        this.emit();
+      }
+    } catch {
+      // ignore offline errors
+    }
   }
 }
 

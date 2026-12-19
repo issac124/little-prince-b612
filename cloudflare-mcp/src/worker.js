@@ -478,7 +478,12 @@ export class LittlePrinceRoom {
         message TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS site_stats (
+        key TEXT PRIMARY KEY,
+        value INTEGER NOT NULL DEFAULT 0
+      );
     `);
+    this.sql.exec(`INSERT OR IGNORE INTO site_stats (key, value) VALUES ('total_visitors', 4)`);
     for (const alterSql of [
       `ALTER TABLE guestbook ADD COLUMN owner_role TEXT DEFAULT ''`,
       `ALTER TABLE guestbook ADD COLUMN tamed_by TEXT DEFAULT 'we-tamed-each-other'`,
@@ -1023,8 +1028,49 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       });
     }
 
+    // Shared persistent site stats: GET /stats | POST /stats/visit
+    if (url.pathname === '/stats' && request.method === 'GET') {
+      const row = this.sql.exec(`SELECT value FROM site_stats WHERE key = 'total_visitors'`).toArray()[0];
+      const totalVisitors = row ? Number(row.value) : 4;
+      const planetRows = this.sql.exec(`SELECT key, value FROM site_stats WHERE key LIKE 'planet:%'`).toArray();
+      const planetVisits = {};
+      for (const r of planetRows) {
+        planetVisits[r.key.slice(7)] = Number(r.value);
+      }
+      return jsonResponse({ totalVisitors, planetVisits });
+    }
+    if (url.pathname === '/stats/visit' && request.method === 'POST') {
+      try {
+        const b = await request.json().catch(() => ({}));
+        if (b.countVisitor) {
+          this.sql.exec(`INSERT INTO site_stats (key, value) VALUES ('total_visitors', 5) ON CONFLICT(key) DO UPDATE SET value = value + 1`);
+        }
+        if (b.planetId && typeof b.planetId === 'string') {
+          const pid = b.planetId.replace(/[^a-z0-9_-]/gi, '').slice(0, 24);
+          if (pid) {
+            this.sql.exec(`INSERT INTO site_stats (key, value) VALUES (?, 1) ON CONFLICT(key) DO UPDATE SET value = value + 1`, `planet:${pid}`);
+          }
+        }
+      } catch { /* ignore */ }
+      const row = this.sql.exec(`SELECT value FROM site_stats WHERE key = 'total_visitors'`).toArray()[0];
+      const totalVisitors = row ? Number(row.value) : 4;
+      const planetRows = this.sql.exec(`SELECT key, value FROM site_stats WHERE key LIKE 'planet:%'`).toArray();
+      const planetVisits = {};
+      for (const r of planetRows) {
+        planetVisits[r.key.slice(7)] = Number(r.value);
+      }
+      return jsonResponse({ totalVisitors, planetVisits });
+    }
+
     // Status & Discovery JSON
     if (url.pathname === '/' && request.method === 'GET') {
+      let stats = { totalVisitors: 4, planetVisits: {} };
+      try {
+        const storageId = this.env.WORLD_ROOM.idFromName('global-storage-v2');
+        const storageStub = this.env.WORLD_ROOM.get(storageId);
+        const sRes = await storageStub.fetch(new Request(`${url.origin}/stats`));
+        if (sRes.ok) stats = await sRes.json();
+      } catch { /* fallback */ }
       return jsonResponse({
         name: 'little-prince-b612-mcp',
         version: '2.0.0',
@@ -1035,8 +1081,8 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
         wsEndpoint: `${url.origin.replace(/^http/, 'ws')}/ws`,
         leaderboardUrl: `${url.origin}/leaderboard`,
         connectedViewers: this.viewers.size,
-        totalVisitors: this.world?.counters?.totalVisitors ?? 0,
-        worldState: this.world,
+        totalVisitors: stats.totalVisitors,
+        worldState: { ...this.world, counters: stats },
         tools: MCP_TOOLS.map((t) => t.name),
       });
     }
@@ -1669,7 +1715,9 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
       url.pathname === '/leaderboard' ||
       url.pathname === '/quiz/history' ||
       url.pathname === '/guestbook' ||
-      url.pathname.startsWith('/guestbook/');
+      url.pathname.startsWith('/guestbook/') ||
+      url.pathname === '/stats' ||
+      url.pathname === '/stats/visit';
     const roomName = isSharedAsset ? 'global-storage-v2' : (url.searchParams.get('room') || 'global-b612').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'global-b612';
     const id = env.WORLD_ROOM.idFromName(roomName);
     const stub = env.WORLD_ROOM.get(id);

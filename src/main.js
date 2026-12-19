@@ -152,8 +152,8 @@ async function fetchLivePulse() {
       fetch(`${base}/guestbook?limit=1`).then((r) => r.json()).catch(() => null),
       fetch(`${base}/leaderboard`).then((r) => r.json()).catch(() => null),
     ]);
-    const remoteVisitors = statusRes?.totalVisitors ?? statusRes?.worldState?.counters?.totalVisitors;
-    if (typeof remoteVisitors === 'number') livePulseCache.visitors = remoteVisitors;
+    const remoteVisitors = statusRes?.totalVisitors || statusRes?.worldState?.counters?.totalVisitors;
+    if (typeof remoteVisitors === 'number' && remoteVisitors > 0) livePulseCache.visitors = remoteVisitors;
     if (typeof gbRes?.total === 'number') livePulseCache.guestbook = gbRes.total;
     else if (Array.isArray(gbRes?.entries)) livePulseCache.guestbook = gbRes.entries.length;
     else if (Array.isArray(gbRes?.messages)) livePulseCache.guestbook = gbRes.messages.length;
