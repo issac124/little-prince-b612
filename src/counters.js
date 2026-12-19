@@ -1,9 +1,9 @@
 /**
  * Hybrid Global + Local Visitor & Per-Planet Visit Counter
- * Uses CounterAPI (CORS-friendly) with fast timeout and seamless localStorage fallback
- * so counts always work immediately on GitHub Pages and offline.
+ * Hydrates from our own Cloudflare Worker (zero external 410 errors)
+ * with seamless localStorage fallback so counts always work offline.
  */
-const NAMESPACE = 'issac124-little-prince-b612';
+const WORKER_STATUS_URL = 'https://little-prince-b612-mcp.little-prince-b612-cloudflare-mcp.workers.dev/';
 const STORAGE_KEY = 'lp_b612_counters_v1';
 const SESSION_KEY = 'lp_b612_session_counted';
 
@@ -20,24 +20,6 @@ function writeLocal(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
     // ignore quota/private mode errors
-  }
-}
-
-async function hitCounterApi(key, increment = true) {
-  const endpoint = increment
-    ? `https://api.counterapi.dev/v1/${NAMESPACE}/${key}/up`
-    : `https://api.counterapi.dev/v1/${NAMESPACE}/${key}/`;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2600);
-  try {
-    const res = await fetch(endpoint, { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return typeof json.count === 'number' ? json.count : null;
-  } catch {
-    clearTimeout(timer);
-    return null;
   }
 }
 
@@ -81,43 +63,36 @@ class VisitCounters {
       this.emit();
     }
 
-    // Fetch global visitor count (increment once per session)
-    const remoteTotal = await hitCounterApi('total-visitors', !alreadyCounted);
-    if (remoteTotal !== null) {
-      this.totalVisitors = Math.max(this.totalVisitors, remoteTotal);
-      this.emit();
-    }
-
-    // Track optional ?ref=<source> referral tag (e.g., ?ref=threads, ?ref=hkgbook, ?ref=x)
-    const rawRef = new URLSearchParams(window.location.search).get('ref');
-    if (rawRef && !alreadyCounted) {
-      const cleanRef = rawRef.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
-      if (cleanRef) {
-        hitCounterApi(`ref-${cleanRef}`, true);
-      }
-    }
-
-    // Hydrate all planet counts in parallel (read-only; visitPlanet increments)
-    await Promise.all(
-      planetIds.map(async (id) => {
-        const remote = await hitCounterApi(`planet-${id}`, false);
-        if (remote !== null) {
-          this.planetVisits[id] = Math.max(this.planetVisits[id] || 0, remote);
+    // Hydrate global counters from our Cloudflare Worker status endpoint
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(WORKER_STATUS_URL, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        const remoteTotal = json?.totalVisitors ?? json?.worldState?.counters?.totalVisitors;
+        if (typeof remoteTotal === 'number') {
+          this.totalVisitors = Math.max(this.totalVisitors, remoteTotal);
         }
-      })
-    );
-    this.emit();
+        const remotePlanets = json?.worldState?.counters?.planetVisits;
+        if (remotePlanets && typeof remotePlanets === 'object') {
+          planetIds.forEach((id) => {
+            if (typeof remotePlanets[id] === 'number') {
+              this.planetVisits[id] = Math.max(this.planetVisits[id] || 0, remotePlanets[id]);
+            }
+          });
+        }
+        this.emit();
+      }
+    } catch {
+      // ignore offline/timeout; localStorage values remain active
+    }
   }
 
   async visitPlanet(planetId) {
     this.planetVisits[planetId] = (this.planetVisits[planetId] || 0) + 1;
     this.emit();
-
-    const remote = await hitCounterApi(`planet-${planetId}`, true);
-    if (remote !== null) {
-      this.planetVisits[planetId] = Math.max(this.planetVisits[planetId], remote);
-      this.emit();
-    }
   }
 }
 

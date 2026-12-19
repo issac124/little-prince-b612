@@ -923,7 +923,9 @@ export class LittlePrinceRoom {
         const limit = Number(url.searchParams.get('limit') || 30);
         const role = url.searchParams.get('role') || null;
         const sort = url.searchParams.get('sort') === 'random' ? 'random' : 'latest';
-        return jsonResponse({ entries: this.getGuestbookEntries({ limit, role, sort }) });
+        const entries = this.getGuestbookEntries({ limit, role, sort });
+        const totalRow = this.sql.exec('SELECT COUNT(*) AS cnt FROM guestbook').toArray()[0];
+        return jsonResponse({ total: totalRow?.cnt ?? entries.length, entries });
       }
       if (request.method === 'POST') {
         const ip = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -1033,6 +1035,7 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
         wsEndpoint: `${url.origin.replace(/^http/, 'ws')}/ws`,
         leaderboardUrl: `${url.origin}/leaderboard`,
         connectedViewers: this.viewers.size,
+        totalVisitors: this.world?.counters?.totalVisitors ?? 0,
         worldState: this.world,
         tools: MCP_TOOLS.map((t) => t.name),
       });
