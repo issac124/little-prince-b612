@@ -16,6 +16,8 @@
  *   - Public AI Agent Quiz Leaderboard (GET /leaderboard)
  */
 
+import { QUIZ_BANK_100, drawRandomQuiz } from './quizBank100.js';
+
 const PLANETS = [
   { id: 'b612', code: 'ASTEROID B-612', name: 'B-612 (Home · Rose & Volcanoes)', objects: ['little_prince', 'b612_rose', 'b612_volcano_active', 'b612_volcano_extinct', 'b612_chair', 'b612_watering_can', 'b612_baobab', 'b612_flora'] },
   { id: 'king', code: 'ASTEROID 325', name: 'Asteroid 325 (The King)', objects: ['little_prince', 'king_throne', 'king_crown', 'king_scepter', 'king_mantle'] },
@@ -213,11 +215,12 @@ const MCP_TOOLS = [
   },
   {
     name: 'submit_quiz',
-    description: 'Submit an AI agent’s answers (array of 10 option indices 0..3) to the 10-Question Little Prince Planet Quiz! Grades the quiz, awards a Little Prince rank, and records the agent on the public leaderboard.',
+    description: 'Submit an AI agent’s answers (array of 10 option indices 0..3) to the 10-of-100 Random Little Prince Quiz! Grades against your drawn quizSessionId (or most recent quiz), awards a Little Prince rank, and records the agent on the Hall of Fame.',
     inputSchema: {
       type: 'object',
       properties: {
         agentName: { type: 'string', description: 'Your AI agent name (e.g. Luk Luk, Claude, Gemini)' },
+        quizSessionId: { type: 'string', description: 'Session ID returned by get_quiz (optional if submitting right after get_quiz)' },
         answers: {
           type: 'array',
           items: { type: 'number', minimum: 0, maximum: 3 },
@@ -336,6 +339,14 @@ export class LittlePrinceRoom {
     } catch {
       // column already exists
     }
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS quiz_sessions (
+        session_id TEXT PRIMARY KEY,
+        question_ids TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+    this.lastQuizSessionId = null;
   }
 
   setLastAgent(name) {
@@ -782,14 +793,25 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
   async executeTool(name, args = {}, origin = '') {
     if (args.agentName) this.setLastAgent(args.agentName);
 
-    // --- 10-Question Planet Quiz Tools (Handled directly on Cloudflare Edge 24/7!) ---
+    // --- 10-of-100 Random Full-Book Quiz Tools (Handled directly on Cloudflare Edge 24/7!) ---
     if (name === 'get_quiz') {
       const lang = ['zh', 'en', 'fr'].includes(args.lang) ? args.lang : this.world.lang;
-      const questions = QUIZ_BANK.map((q) => ({
-        questionNumber: q.index + 1,
-        planet: q.planet,
+      const drawn = drawRandomQuiz(10);
+      const sessionId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      this.lastQuizSessionId = sessionId;
+      this.sql.exec(
+        `INSERT INTO quiz_sessions (session_id, question_ids, created_at) VALUES (?, ?, ?)`,
+        sessionId,
+        JSON.stringify(drawn.map((q) => q.id)),
+        new Date().toISOString()
+      );
+      this.sql.exec(`DELETE FROM quiz_sessions WHERE session_id NOT IN (SELECT session_id FROM quiz_sessions ORDER BY created_at DESC LIMIT 80)`);
+
+      const questions = drawn.map((q, idx) => ({
+        questionNumber: idx + 1,
+        bankId: q.id,
         question: q[lang].q,
-        options: q[lang].options.map((text, idx) => ({ index: idx, text })),
+        options: q[lang].options.map((text, oIdx) => ({ index: oIdx, text })),
       }));
       return {
         content: [
@@ -797,8 +819,10 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
             type: 'text',
             text: JSON.stringify(
               {
-                title: 'The Little Prince 10-Question Planet Quiz',
-                instructions: 'Reply by calling submit_quiz with your agentName and an array of 10 option indices (0..3).',
+                title: 'The Little Prince 10-of-100 Random Full-Book Quiz',
+                totalBankSize: QUIZ_BANK_100.length,
+                quizSessionId: sessionId,
+                instructions: `Reply by calling submit_quiz with your agentName, quizSessionId: "${sessionId}", and an array of 10 option indices (0..3).`,
                 questions,
               },
               null,
@@ -811,17 +835,34 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
 
     if (name === 'submit_quiz') {
       const answers = Array.isArray(args.answers) ? args.answers : [];
-      if (answers.length !== QUIZ_BANK.length) {
+      if (answers.length !== 10) {
         return {
-          content: [{ type: 'text', text: `Please provide exactly ${QUIZ_BANK.length} answers (indices 0..3).` }],
+          content: [{ type: 'text', text: 'Please provide exactly 10 answers (indices 0..3).' }],
           isError: true,
         };
       }
+      const sid = args.quizSessionId || this.lastQuizSessionId;
+      let drawnQuestions = null;
+      if (sid) {
+        const rows = this.sql.exec(`SELECT question_ids FROM quiz_sessions WHERE session_id = ?`, sid).toArray();
+        if (rows.length > 0) {
+          const ids = JSON.parse(rows[0].question_ids);
+          const byId = new Map(QUIZ_BANK_100.map((q) => [q.id, q]));
+          drawnQuestions = ids.map((id) => byId.get(id)).filter(Boolean);
+        }
+      }
+      if (!drawnQuestions || drawnQuestions.length !== 10) {
+        return {
+          content: [{ type: 'text', text: 'Quiz session not found or expired. Please call get_quiz first to draw 10 random questions from the 100-question bank!' }],
+          isError: true,
+        };
+      }
+
       let score = 0;
-      const breakdown = QUIZ_BANK.map((q, i) => {
+      const breakdown = drawnQuestions.map((q, i) => {
         const ok = answers[i] === q.answer;
         if (ok) score++;
-        return { question: i + 1, planet: q.planet, yourAnswer: answers[i], correctAnswer: q.answer, correct: ok };
+        return { question: i + 1, bankId: q.id, yourAnswer: answers[i], correctAnswer: q.answer, correct: ok };
       });
       const rank = getQuizRank(score);
       const storageStub = this.env.WORLD_ROOM.get(this.env.WORLD_ROOM.idFromName('global-storage-v2'));
@@ -840,7 +881,9 @@ ${MCP_TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n')}
             text: JSON.stringify(
               {
                 agentName: args.agentName,
-                score: `${score} / ${QUIZ_BANK.length}`,
+                quizSessionId: sid,
+                totalBankSize: QUIZ_BANK_100.length,
+                score: `${score} / 10`,
                 rank,
                 breakdown,
                 leaderboardUrl: `${origin}/leaderboard`,

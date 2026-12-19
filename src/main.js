@@ -8,7 +8,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PLANETS, UI_TEXT } from './planets.js';
 import { INTRO_CONTENT } from './introData.js';
 import { OBJECT_INFO, resolveObjectInfoKey } from './objectInfo.js';
-import { QUIZ_UI, QUIZ_QUESTIONS } from './quizData.js';
+import { QUIZ_UI, drawRandomQuiz } from './quizData.js';
 import { visitCounters } from './counters.js';
 import { captureWorldPhoto } from './photoStudio.js';
 import { generateCertificatePng } from './certificate.js';
@@ -105,6 +105,7 @@ const btnCopyBoth = document.getElementById('btn-copy-both');
 let lastPhotoPostcardUrl = '';
 let lastPhotoCleanUrl = '';
 let photoUsePostcard = true;
+let activeQuizQuestions = drawRandomQuiz(10);
 const quizAnswers = {};
 
 // 9-Planet Passport Stamp persistence
@@ -1063,14 +1064,14 @@ function renderQuiz() {
 
   let score = 0;
   let answered = 0;
-  QUIZ_QUESTIONS.forEach((item, idx) => {
+  activeQuizQuestions.forEach((item, idx) => {
     if (typeof quizAnswers[idx] === 'number') {
       answered++;
       if (quizAnswers[idx] === item.answer) score++;
     }
   });
-  quizScoreEl.textContent = qu.scoreLabel(score, answered, QUIZ_QUESTIONS.length);
-  if (answered === QUIZ_QUESTIONS.length) {
+  quizScoreEl.textContent = qu.scoreLabel(score, answered, activeQuizQuestions.length);
+  if (answered === activeQuizQuestions.length) {
     quizRankEl.textContent = qu.rankTitle(score);
     quizRankEl.classList.remove('hidden');
     if (quizCertWrap) quizCertWrap.classList.remove('hidden');
@@ -1080,7 +1081,7 @@ function renderQuiz() {
   }
 
   quizListEl.innerHTML = '';
-  QUIZ_QUESTIONS.forEach((item, qIdx) => {
+  activeQuizQuestions.forEach((item, qIdx) => {
     const loc = item[currentLang];
     const chosen = quizAnswers[qIdx];
     const isAnswered = typeof chosen === 'number';
@@ -1100,13 +1101,13 @@ function renderQuiz() {
 
     const isRight = chosen === item.answer;
     const fbCls = isAnswered ? 'quiz-feedback' : 'quiz-feedback hidden';
-    const fbLead = isRight ? qu.correctBadge : qu.wrongBadge;
+    const fbDetail = isRight ? qu.correctBadge : `${qu.wrongBadge}${loc.options[item.answer]}`;
 
     card.innerHTML = `
-      <div class="quiz-q">${loc.q}</div>
+      <div class="quiz-q">${qIdx + 1}. ${loc.q} <span style="opacity:0.55;font-size:0.75rem;">(#${item.id}/100)</span></div>
       <div class="quiz-options">${optsHtml}</div>
       <div class="${fbCls}">
-        <strong>${fbLead}</strong> ${loc.explain}
+        <strong>${fbDetail}</strong>
         <div><button class="quiz-visit-link" type="button">${qu.visitHint}</button></div>
       </div>
     `;
@@ -1506,7 +1507,7 @@ if (btnCopyBoth) {
 if (btnDownloadCert) {
   btnDownloadCert.addEventListener('click', () => {
     let score = 0;
-    QUIZ_QUESTIONS.forEach((item, idx) => {
+    activeQuizQuestions.forEach((item, idx) => {
       if (quizAnswers[idx] === item.answer) score++;
     });
     const qu = QUIZ_UI[currentLang];
@@ -1515,7 +1516,7 @@ if (btnDownloadCert) {
       title: t.certTitle,
       subtitle: t.certSub,
       rank: qu.rankTitle(score),
-      scoreText: qu.scoreLabel(score, Object.keys(quizAnswers).length, QUIZ_QUESTIONS.length),
+      scoreText: qu.scoreLabel(score, Object.keys(quizAnswers).length, activeQuizQuestions.length),
       stampsCount: stampedPlanets.size,
       totalPlanets: PLANETS.length,
       lang: currentLang,
@@ -1612,6 +1613,7 @@ if (introQuizJump && introQuizSection) {
 if (quizResetBtn) {
   quizResetBtn.addEventListener('click', () => {
     Object.keys(quizAnswers).forEach((k) => delete quizAnswers[k]);
+    activeQuizQuestions = drawRandomQuiz(10);
     renderQuiz();
   });
 }
